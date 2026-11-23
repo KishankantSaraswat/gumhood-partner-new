@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { 
     RefreshCw, Eye, Edit2, Trash2, Dumbbell, 
     Calendar, CheckCircle2, XCircle, Clock, ShieldCheck, 
-    User, Mail, Phone, Activity, Sparkles, X, HeartPulse
+    User, Mail, Phone, Activity, Sparkles, X, HeartPulse,
+    ArrowUpCircle, ArrowDownCircle, History, GitBranch, ArrowRightLeft
 } from 'lucide-react';
 import { 
     PageTabs, 
@@ -11,15 +12,22 @@ import {
     ConfirmDialog,
     FormFooter,
     SearchableSelect,
+    StatusBadge,
     sanitizeText 
 } from '../../../common';
 import { useClientMemberLogic } from './clientMember.logic';
+import { MemberPlanActionModal } from './components/MemberPlanActionModal';
+import { MemberBranchTransferModal } from './components/MemberBranchTransferModal';
+import { isAllBranchesMode } from '../../services/branch.service';
 
 export const ClientMemberPage = ({ gym, onNavigate }) => {
     const {
+        gymId,
         activeTab,
         setActiveTab,
         plans,
+        branches,
+        branchFilteredPlans,
         loading,
         submitting,
         filterSearch,
@@ -33,9 +41,25 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
         handleSort,
         pagination,
         editingMember,
+        editingMemberSummary,
+        editingSummaryLoading,
         formData,
         setFormData,
         formErrors,
+        planModal,
+        handleOpenPlanModal,
+        handleClosePlanModal,
+        transferModal,
+        handleOpenTransferModal,
+        handleCloseTransferModal,
+        handleTransferSuccess,
+        handlePlanActionSuccess,
+        cancelScheduleModal,
+        setCancelScheduleModal,
+        isCancellingSchedule,
+        handleRequestCancelScheduledChange,
+        handleConfirmCancelScheduledChange,
+        computedNewMemberExpiry,
         viewModal,
         handleViewMember,
         handleCloseViewModal,
@@ -66,22 +90,40 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
             key: 'actions',
             title: 'Action',
             align: 'center',
-            width: '120px',
+            width: '175px',
             render: (row) => (
-                <div className="flex items-center justify-center gap-1.5">
+                <div className="flex items-center justify-center gap-1">
                     <button
                         type="button"
                         onClick={() => handleViewMember(row)}
                         className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-cyan-500 hover:text-cyan-600 hover:bg-cyan-50 dark:hover:bg-cyan-950/20 transition-all cursor-pointer"
-                        title="View Member Details & Fitness Stats"
+                        title="View member details & fitness stats"
                     >
                         <Eye className="w-3.5 h-3.5" />
                     </button>
                     <button
                         type="button"
+                        onClick={() => handleOpenPlanModal(row, 'RENEW')}
+                        className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-all cursor-pointer"
+                        title="Renew, upgrade, or downgrade plan"
+                    >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                    </button>
+                    {branches.length > 1 && (
+                        <button
+                            type="button"
+                            onClick={() => handleOpenTransferModal(row)}
+                            className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-all cursor-pointer"
+                            title="Transfer member to another branch"
+                        >
+                            <ArrowRightLeft className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                    <button
+                        type="button"
                         onClick={() => handleEditClick(row)}
                         className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition-all cursor-pointer"
-                        title="Edit Member"
+                        title="Edit member"
                     >
                         <Edit2 className="w-3.5 h-3.5" />
                     </button>
@@ -89,7 +131,7 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                         type="button"
                         onClick={() => handleDeleteMember(row)}
                         className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer"
-                        title="Deactivate Member"
+                        title="Deactivate member"
                     >
                         <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -126,6 +168,18 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
             )
         },
         {
+            key: 'branchName',
+            title: 'Home Branch',
+            align: 'left',
+            sortable: true,
+            render: (row) => (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10">
+                    <GitBranch className="w-3 h-3 text-orange-500" />
+                    {row.branchName || 'Main Branch'}
+                </span>
+            )
+        },
+        {
             key: 'email',
             title: 'Email',
             align: 'left',
@@ -158,6 +212,11 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                         <span className="text-[10px] text-amber-500 font-medium">
                             {plan.remainingDays > 0 ? `${plan.remainingDays} days remaining` : 'Expired'}
                         </span>
+                        {row.scheduledPlanChange && (
+                            <span className="text-[10px] text-indigo-500 font-medium truncate">
+                                Scheduled: {row.scheduledPlanChange.toPlanName}
+                            </span>
+                        )}
                     </div>
                 );
             }
@@ -199,10 +258,10 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                 );
             }
         }
-    ], [handleViewMember, handleEditClick, handleDeleteMember]);
+    ], [handleViewMember, handleOpenPlanModal, handleOpenTransferModal, handleEditClick, handleDeleteMember, branches]);
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5 w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 space-y-2.5 w-full">
             {/* Top Bar with PageTabs */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
                 <PageTabs
@@ -324,10 +383,9 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
 
             {/* TAB 2: ADD / EDIT MEMBER FORM */}
             {activeTab === 'form' && (
-                <>
-                    <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-3.5 sm:p-4.5 shadow-xs overflow-hidden">
-                        <form onSubmit={handleSubmitMemberForm} className="flex flex-col flex-1 h-full overflow-hidden" autoComplete="off">
-                        <div className="flex-1 overflow-y-auto custom-scrollbar space-y-4 pr-1">
+                <form onSubmit={handleSubmitMemberForm} className="flex-1 min-h-0 flex flex-col" autoComplete="off">
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-3 pr-0.5">
+                        <div className="bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
                             {/* Section 1: Member Credentials & Contact Details */}
                             <div>
                                 <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 flex items-center gap-1.5">
@@ -488,69 +546,192 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                 </div>
                             </div>
 
-                            {/* Section 3: Membership Plan Assignment */}
+                            {/* Section 3: Membership Plan Assignment / Lifecycle */}
                             <div className="pt-2 border-t border-slate-100 dark:border-white/5">
-                                <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 flex items-center gap-1.5">
+                                <h3 className="text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400 mb-2.5 flex items-center gap-1.5">
                                     <Dumbbell className="w-3.5 h-3.5 text-amber-500" />
-                                    <span>Gym Membership Plan Assignment</span>
+                                    <span>Gym Membership Plan & Lifecycle</span>
                                 </h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                    {/* Plan Selection */}
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                                            Membership Plan
-                                        </label>
-                                        <SearchableSelect
-                                            options={[
-                                                { value: '', label: 'No Plan (Assign Later)' },
-                                                ...plans.map((p) => ({
-                                                    value: p.id,
-                                                    label: `${p.name} - ${formatCurrency(p.price)} (${p.planType})`
-                                                }))
-                                            ]}
-                                            value={formData.planId}
-                                            onChange={(val) => setFormData({ ...formData, planId: val })}
-                                            placeholder="Select Plan"
-                                            searchPlaceholder="Search plans..."
-                                            isClearable
-                                        />
-                                    </div>
 
-                                    {/* Start Date */}
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                                            Start Date
-                                        </label>
-                                        <input
-                                            type="date"
-                                            value={formData.startDate}
-                                            onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
-                                        />
-                                    </div>
+                                {editingMember ? (
+                                    <div className="space-y-2.5">
+                                        {editingSummaryLoading ? (
+                                            <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center gap-2 text-xs text-slate-400">
+                                                <RefreshCw className="w-3.5 h-3.5 animate-spin text-orange-500" />
+                                                <span>Loading subscription details...</span>
+                                            </div>
+                                        ) : (
+                                            (() => {
+                                                const activeSummaryPlan = editingMemberSummary?.currentPlan;
+                                                const fallbackPlan = editingMember.plan;
+                                                const planName = activeSummaryPlan?.planName || fallbackPlan?.planName || 'No active plan';
+                                                const hasAnyPlan = Boolean(activeSummaryPlan || fallbackPlan);
+                                                const startVal = activeSummaryPlan?.purchaseDate || fallbackPlan?.purchaseDate;
+                                                const expiryVal = activeSummaryPlan?.expiryDate || fallbackPlan?.expiryDate;
+                                                const remainingDays = activeSummaryPlan?.remainingDays ?? fallbackPlan?.remainingDays ?? 0;
+                                                const isExpired = activeSummaryPlan ? activeSummaryPlan.isExpired : (fallbackPlan ? fallbackPlan.isExpired : true);
+                                                const unusedCredit = activeSummaryPlan?.unusedCredit ?? 0;
+                                                const scheduled = editingMemberSummary?.scheduledChange;
 
-                                    {/* Expiry / Extend Date (For edit) */}
-                                    {editingMember && (
+                                                return (
+                                                    <>
+                                                        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                                                            <div className="space-y-1.5">
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <span className="text-sm font-bold text-slate-900 dark:text-white">
+                                                                        {planName}
+                                                                    </span>
+                                                                    {hasAnyPlan && (
+                                                                        <StatusBadge
+                                                                            status={!isExpired}
+                                                                            activeLabel={`${remainingDays} days left`}
+                                                                            inactiveLabel="Expired"
+                                                                        />
+                                                                    )}
+                                                                </div>
+                                                                {hasAnyPlan ? (
+                                                                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                                                                        <span>
+                                                                            Start: <strong className="text-slate-800 dark:text-slate-200">{startVal ? new Date(startVal).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</strong>
+                                                                        </span>
+                                                                        <span>
+                                                                            Expiry: <strong className="text-slate-800 dark:text-slate-200">{expiryVal ? new Date(expiryVal).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</strong>
+                                                                        </span>
+                                                                        {!isExpired && unusedCredit > 0 && (
+                                                                            <span>
+                                                                                Unused Credit: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(unusedCredit)}</strong>
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <p className="text-xs text-slate-400">
+                                                                        Use Renew / Assign Plan to provision a membership with billing and tax support.
+                                                                    </p>
+                                                                )}
+                                                            </div>
+
+                                                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleOpenPlanModal(editingMember, 'RENEW')}
+                                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                                                                >
+                                                                    <RefreshCw className="w-3.5 h-3.5" />
+                                                                    <span>{hasAnyPlan ? 'Renew Plan' : 'Assign Plan'}</span>
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleOpenPlanModal(editingMember, 'UPGRADE')}
+                                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                                                                >
+                                                                    <ArrowUpCircle className="w-3.5 h-3.5" />
+                                                                    <span>Upgrade Plan</span>
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleOpenPlanModal(editingMember, 'DOWNGRADE')}
+                                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-semibold transition-colors cursor-pointer"
+                                                                >
+                                                                    <ArrowDownCircle className="w-3.5 h-3.5" />
+                                                                    <span>Downgrade Plan</span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        {scheduled && (
+                                                            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                                                                    <Clock className="w-4 h-4 text-amber-500 shrink-0" />
+                                                                    <span>
+                                                                        Scheduled {scheduled.changeType.toLowerCase()} to <strong>{scheduled.toPlan?.name}</strong> effective on{' '}
+                                                                        <strong>{new Date(scheduled.effectiveDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</strong>
+                                                                    </span>
+                                                                </div>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleRequestCancelScheduledChange(editingMember.id, scheduled.id, scheduled.toPlan?.name || 'Target Plan')}
+                                                                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-white/10 border border-amber-300 dark:border-amber-500/30 text-rose-600 dark:text-rose-400 text-[11px] font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/20 cursor-pointer"
+                                                                >
+                                                                    Cancel Scheduled
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                );
+                                            })()
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                                        {/* Home Branch Selection */}
                                         <div>
                                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                                                Plan Expiry Date
+                                                Home Branch{isAllBranchesMode() && <span className="text-rose-500">*</span>}
+                                            </label>
+                                            <SearchableSelect
+                                                options={branches.map((b) => ({
+                                                    value: String(b.id),
+                                                    label: `${b.branchName || b.name}${b.isMainBranch ? ' (HQ)' : ''}`
+                                                }))}
+                                                value={formData.branchId}
+                                                onChange={(val) => setFormData({ ...formData, branchId: val || '', planId: '' })}
+                                                placeholder="Select Home Branch"
+                                                searchPlaceholder="Search branch..."
+                                            />
+                                            {formErrors.branchId && <p className="text-rose-500 text-[11px] mt-1">{formErrors.branchId}</p>}
+                                        </div>
+
+                                        {/* Plan Selection */}
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                Membership Plan
+                                            </label>
+                                            <SearchableSelect
+                                                options={[
+                                                    { value: '', label: 'No Plan (Assign Later)' },
+                                                    ...branchFilteredPlans.map((p) => ({
+                                                        value: p.id,
+                                                        label: `${p.name} - ${formatCurrency(p.price)} (${p.validity || 30} days)`
+                                                    }))
+                                                ]}
+                                                value={formData.planId}
+                                                onChange={(val) => setFormData({ ...formData, planId: val })}
+                                                placeholder="Select Plan"
+                                                searchPlaceholder="Search plans..."
+                                                isClearable
+                                            />
+                                        </div>
+
+                                        {/* Start Date */}
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                Start Date
                                             </label>
                                             <input
                                                 type="date"
-                                                value={formData.expiryDate}
-                                                onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
+                                                value={formData.startDate}
+                                                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                                                 className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
                                             />
                                         </div>
-                                    )}
-                                </div>
+
+                                        {/* Auto-Calculated Expiry Preview */}
+                                        {computedNewMemberExpiry && (
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                    Estimated Expiry Date
+                                                </label>
+                                                <div className="px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 font-semibold">
+                                                    {computedNewMemberExpiry}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
-                    </form>
-                </div>
+                    </div>
 
-                {/* Separate Bottom Action Footer (Matches Reference Image) */}
-                <div className="shrink-0">
                     <FormFooter
                         onSubmit={handleSubmitMemberForm}
                         onCancel={handleCancelForm}
@@ -559,9 +740,8 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                         saveLabel="Register Member"
                         updateLabel="Update Member"
                     />
-                </div>
-            </>
-        )}
+                </form>
+            )}
 
             {/* Member Details Audit Modal */}
             {viewModal.isOpen && (
@@ -603,9 +783,15 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                         {viewModal.details?.name ? viewModal.details.name.charAt(0).toUpperCase() : 'M'}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <h4 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
-                                            {viewModal.details?.name || viewModal.member?.name}
-                                        </h4>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h4 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                                                {viewModal.details?.name || viewModal.member?.name}
+                                            </h4>
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20">
+                                                <GitBranch className="w-3 h-3" />
+                                                {viewModal.details?.branchName || viewModal.member?.branchName || 'Main Branch'}
+                                            </span>
+                                        </div>
                                         <div className="flex flex-col gap-0.5 mt-1 text-slate-500 dark:text-slate-400 text-[11px]">
                                             <span className="flex items-center gap-1.5">
                                                 <Mail className="w-3 h-3 text-slate-400" />
@@ -672,6 +858,67 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                         <p className="text-slate-400 text-xs italic">No subscription history found.</p>
                                     )}
                                 </div>
+
+                                {/* Plan Change & Renewal History */}
+                                {Array.isArray(viewModal.details?.planChangeHistory) && viewModal.details.planChangeHistory.length > 0 && (
+                                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
+                                        <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5 mb-2">
+                                            <History className="w-3.5 h-3.5 text-orange-500" />
+                                            <span>Plan Lifecycle History</span>
+                                        </span>
+                                        <div className="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                                            {viewModal.details.planChangeHistory.map((item) => (
+                                                <div key={item.id} className="flex justify-between items-start text-[11px] py-1.5 border-b border-slate-200/50 dark:border-white/5 last:border-0">
+                                                    <div>
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 font-semibold text-[10px]">
+                                                                {item.changeType}
+                                                            </span>
+                                                            <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                                                {item.fromPlan?.name ? `${item.fromPlan.name} → ` : ''}{item.toPlan?.name || 'Plan'}
+                                                            </span>
+                                                        </div>
+                                                        <span className="text-[10px] text-slate-400 block mt-0.5">
+                                                            Valid until {new Date(item.newExpiryDate).toLocaleDateString('en-IN')} • {item.status}
+                                                        </span>
+                                                    </div>
+                                                    <div className="text-right shrink-0">
+                                                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                                                            {formatCurrency(item.netPayable)}
+                                                        </span>
+                                                        <span className="block text-[10px] text-slate-400">
+                                                            Paid: {formatCurrency(item.amountCollected)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {/* Branch Transfer History */}
+                                {Array.isArray(viewModal.details?.branchTransferHistory) && viewModal.details.branchTransferHistory.length > 0 && (
+                                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
+                                        <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5 mb-2">
+                                            <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-500" />
+                                            <span>Branch Transfer History</span>
+                                        </span>
+                                        <div className="space-y-1.5 max-h-32 overflow-y-auto custom-scrollbar pr-1">
+                                            {viewModal.details.branchTransferHistory.map((tr) => (
+                                                <div key={tr.id} className="flex justify-between items-start text-[11px] py-1 border-b border-slate-200/50 dark:border-white/5 last:border-0">
+                                                    <div>
+                                                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                                            {tr.fromBranch?.branchName || 'Branch'} → {tr.toBranch?.branchName || 'Branch'}
+                                                        </span>
+                                                        {tr.reason && <span className="block text-[10px] text-slate-400">{tr.reason}</span>}
+                                                    </div>
+                                                    <span className="text-[10px] text-slate-400 shrink-0">
+                                                        {tr.transferredAt ? new Date(tr.transferredAt).toLocaleDateString('en-IN') : ''}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -698,6 +945,39 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                 type="danger"
                 onConfirm={handleConfirmDelete}
                 onClose={() => setDeleteModal({ isOpen: false, memberId: null, memberName: '' })}
+            />
+
+            {/* Cancel Scheduled Plan Change Confirmation */}
+            <ConfirmDialog
+                isOpen={cancelScheduleModal.isOpen}
+                title="Cancel Scheduled Plan Change"
+                message={`Cancel the scheduled change to "${cancelScheduleModal.planName}"? The member's current active plan will remain unchanged.`}
+                confirmText={isCancellingSchedule ? 'Cancelling...' : 'Cancel Scheduled Change'}
+                cancelText="Keep Scheduled"
+                type="warning"
+                onConfirm={handleConfirmCancelScheduledChange}
+                onClose={() => setCancelScheduleModal({ isOpen: false, memberId: null, changeId: null, planName: '' })}
+            />
+
+            {/* Manual Renew / Upgrade / Downgrade Modal */}
+            <MemberPlanActionModal
+                isOpen={planModal.isOpen}
+                member={planModal.member}
+                initialMode={planModal.initialMode}
+                gymId={gymId}
+                onSuccess={handlePlanActionSuccess}
+                onClose={handleClosePlanModal}
+                onOpenTaxMaster={() => onNavigate?.('tax-master', '/tax-master')}
+            />
+
+            {/* Member Branch Transfer Modal */}
+            <MemberBranchTransferModal
+                isOpen={transferModal.isOpen}
+                member={transferModal.member}
+                branches={branches}
+                gymId={gymId}
+                onSuccess={handleTransferSuccess}
+                onClose={handleCloseTransferModal}
             />
         </div>
     );

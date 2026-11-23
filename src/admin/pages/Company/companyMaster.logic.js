@@ -1,11 +1,12 @@
-import { useState, useEffect, useMemo, createElement } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
     Mail, Phone, Globe, Edit2, Trash2, Users, Building2, Shield, Key, Server
 } from 'lucide-react';
 import { usePagination, useSorting } from '../../../common';
 import companyService from '../../services/company.service';
+import accountService from '../../services/account.service';
+import platformBillingService from '../../services/platformBilling.service';
 import { useAlert } from '../../../context/AlertContext';
-import { sanitizeText } from '../../../common/utils/inputFormatters';
 
 export const INITIAL_FORM_DATA = {
     // A. Company Basic Details
@@ -16,8 +17,14 @@ export const INITIAL_FORM_DATA = {
     address: '',
     companylogo: '',
     backgroundImage: '',
+    payment_account_id: '',
+    api_account_id: '',
     status: 1,
     client_id: '',
+    plan_id: '',
+    billing_mode: 'trial',
+    payment_mode: 'cash',
+    reference_no: '',
 
     // B. First Master User Credentials (client_company_user)
     userName: '',
@@ -75,6 +82,8 @@ export function useCompanyMasterLogic() {
     const { showAlert } = useAlert();
     const [viewMode, setViewMode] = useState('list'); // 'list' | 'form'
     const [companies, setCompanies] = useState([]);
+    const [apiAccounts, setApiAccounts] = useState([]);
+    const [saasPlans, setSaasPlans] = useState([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
@@ -140,7 +149,27 @@ export function useCompanyMasterLogic() {
 
     useEffect(() => {
         loadCompanies();
+        loadApiAccounts();
+        loadSaasPlans();
     }, []);
+
+    const loadSaasPlans = async () => {
+        try {
+            const list = await platformBillingService.getAllPlans({ includeInactive: false });
+            setSaasPlans(Array.isArray(list) ? list : []);
+        } catch (err) {
+            console.warn('Could not load SaaS plans:', err.message);
+        }
+    };
+
+    const loadApiAccounts = async () => {
+        try {
+            const data = await accountService.getAllAccounts();
+            setApiAccounts(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.warn('Could not load API accounts:', err.message);
+        }
+    };
 
     const loadCompanies = async () => {
         setLoading(true);
@@ -234,7 +263,7 @@ export function useCompanyMasterLogic() {
         if (formData.bannerJson?.trim()) {
             try {
                 JSON.parse(formData.bannerJson.trim());
-            } catch (_) {
+            } catch {
                 errs.bannerJson = 'Banner JSON must be valid JSON format';
             }
         }
@@ -298,6 +327,8 @@ export function useCompanyMasterLogic() {
         setFormData({
             ...INITIAL_FORM_DATA,
             ...company,
+            payment_account_id: company.payment_account_id || company.api_account_id || '',
+            api_account_id: company.payment_account_id || company.api_account_id || '',
             backgroundImage: company.backgroundImage || company.background_image || '',
             status: company.status !== undefined ? Number(company.status) : 1,
             enable_ssl: Number(company.enable_ssl || 0),
@@ -341,6 +372,8 @@ export function useCompanyMasterLogic() {
             address: formData.address ? String(formData.address).trim() : null,
             companylogo: formData.companylogo ? String(formData.companylogo).trim() : null,
             backgroundImage: formData.backgroundImage ? String(formData.backgroundImage).trim() : null,
+            payment_account_id: formData.payment_account_id || formData.api_account_id ? Number(formData.payment_account_id || formData.api_account_id) : null,
+            api_account_id: formData.payment_account_id || formData.api_account_id ? Number(formData.payment_account_id || formData.api_account_id) : null,
             status: Number(formData.status) === 1 ? 1 : 0,
             client_id: formData.client_id ? Number(formData.client_id) : null,
 
@@ -382,7 +415,15 @@ export function useCompanyMasterLogic() {
             allowSelfServicePortal: Number(formData.allowSelfServicePortal) === 1 ? 1 : 0,
             client_portal_domains: formData.client_portal_domains ? String(formData.client_portal_domains).trim() : null,
             hide_captcha: Number(formData.hide_captcha) === 1 ? 1 : 0,
-            bannerJson: formData.bannerJson ? String(formData.bannerJson).trim() : null
+            bannerJson: formData.bannerJson ? String(formData.bannerJson).trim() : null,
+
+            // F. Initial SaaS Subscription Plan (on create)
+            ...(editingId ? {} : {
+                plan_id: formData.plan_id ? Number(formData.plan_id) : null,
+                billing_mode: formData.billing_mode || 'trial',
+                payment_mode: formData.payment_mode || 'cash',
+                reference_no: formData.reference_no || null
+            })
         };
 
         setSubmitting(true);
@@ -654,6 +695,7 @@ export function useCompanyMasterLogic() {
         viewMode,
         setViewMode,
         companies,
+        apiAccounts,
         loading,
         submitting,
         filterName,
@@ -691,6 +733,7 @@ export function useCompanyMasterLogic() {
         handleConfirmDelete,
         isDeleting,
         manageModalCompany,
+        saasPlans,
         setManageModalCompany,
         manageActiveTab,
         setManageActiveTab,

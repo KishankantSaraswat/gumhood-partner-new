@@ -25,12 +25,16 @@ export const SECTION_ROUTES = {
     'members': '/admin/members',
     'leads': '/admin/leads',
     'admin-plans': '/admin/plans',
+    'subscriptions': '/admin/subscriptions',
     'attendance': '/admin/attendance',
     'settlements': '/admin/settlements',
     'trainers': '/admin/trainers',
-    'revenue': '/admin/reports',
+    'revenue': '/admin/revenue',
     'announcements': '/admin/announcements',
-    'commission': '/admin/commission'
+    'commission': '/admin/commission',
+    'api-providers': '/admin/payment-gateways/providers',
+    'api-configurations': '/admin/payment-gateways/configurations',
+    'api-accounts': '/admin/payment-gateways/accounts'
 };
 
 export const resolveSectionFromMenu = (menu) => {
@@ -39,6 +43,9 @@ export const resolveSectionFromMenu = (menu) => {
     const code = (menu.menuCode || menu.menu_code || '').toLowerCase().trim();
     const name = (menu.menuName || menu.menu_name || '').toLowerCase().trim();
 
+    if (route.includes('api-account') || route.includes('payment-gateways/accounts') || code.includes('api_account') || name.includes('api account') || name.includes('payment account')) return 'api-accounts';
+    if (route.includes('api-configuration') || route.includes('payment-gateways/configurations') || code.includes('api_config') || name.includes('api configuration') || name.includes('apis configuration')) return 'api-configurations';
+    if (route.includes('api-provider') || route.includes('payment-gateways/providers') || code.includes('api_provider') || name.includes('api provider') || name.includes('payment provider')) return 'api-providers';
     if (route.includes('dashboard') || route.includes('overview') || code.includes('dash') || name.includes('dashboard')) return 'overview';
     if (route.includes('company-permission') || route.includes('company_permission') || name.includes('company permission') || code.includes('company_perm')) return 'company-permissions';
     if (route.includes('company') || code.includes('company') || name.includes('company')) return 'company-master';
@@ -52,6 +59,7 @@ export const resolveSectionFromMenu = (menu) => {
     if (route.includes('gym') || code.includes('gym') || name.includes('partner') || name.includes('gym partner')) return 'gyms';
     if (route.includes('member') || code.includes('member') || name.includes('member')) return 'members';
     if (route.includes('lead') || code.includes('lead') || name.includes('enquir')) return 'leads';
+    if (route.includes('subscription') || code.includes('subscription') || name.includes('expiry')) return 'subscriptions';
     if (route.includes('plan') || code.includes('plan') || name.includes('plan') || name.includes('membership')) return 'admin-plans';
     if (route.includes('attend') || code.includes('attend') || name.includes('attendance')) return 'attendance';
     if (route.includes('settle') || route.includes('billing') || route.includes('payment') || code.includes('settle') || code.includes('bill') || name.includes('billing') || name.includes('settlement')) return 'settlements';
@@ -93,6 +101,9 @@ export const resolveSectionFromPathname = (pathname, menus = []) => {
         if (found) return found;
     }
 
+    if (clean.includes('api-account') || clean.includes('payment-gateways/accounts') || clean.endsWith('/accounts')) return 'api-accounts';
+    if (clean.includes('api-configuration') || clean.includes('payment-gateways/configurations') || clean.endsWith('/configurations')) return 'api-configurations';
+    if (clean.includes('api-provider') || clean.includes('payment-gateways/providers') || clean.endsWith('/providers')) return 'api-providers';
     if (clean.includes('company-permission') || clean.includes('company_permission')) return 'company-permissions';
     if (clean.includes('group-permission') || clean.endsWith('/group-permissions')) return 'group-permissions';
     if (clean.includes('user-permission') || clean.endsWith('/user-permissions')) return 'user-permissions';
@@ -104,7 +115,8 @@ export const resolveSectionFromPathname = (pathname, menus = []) => {
     if (clean.endsWith('/gyms') || clean.includes('gym-partner') || clean.endsWith('/gym-partners')) return 'gyms';
     if (clean.includes('member') || clean.endsWith('/members')) return 'members';
     if (clean.includes('lead') || clean.endsWith('/leads') || clean.includes('enquir')) return 'leads';
-    if (clean.includes('plan') || clean.endsWith('/plans') || clean.includes('subscription')) return 'admin-plans';
+    if (clean.includes('subscription') || clean.endsWith('/subscriptions')) return 'subscriptions';
+    if (clean.includes('plan') || clean.endsWith('/plans')) return 'admin-plans';
     if (clean.includes('attend') || clean.endsWith('/attendance')) return 'attendance';
     if (clean.includes('settle') || clean.endsWith('/settlements') || clean.includes('billing')) return 'settlements';
     if (clean.includes('trainer') || clean.endsWith('/trainers')) return 'trainers';
@@ -655,6 +667,8 @@ export const useAdminDashboardLogic = () => {
         if (iconStr.includes('shield') || iconStr.includes('group') || code.includes('group')) return ShieldCheck;
         if (iconStr.includes('key') || iconStr.includes('lock') || iconStr.includes('permission') || code.includes('right')) return KeyRound;
         if (iconStr.includes('layer') || iconStr.includes('menu') || code.includes('menu')) return Layers;
+        if (iconStr.includes('config') || code.includes('config') || name.includes('config')) return Settings;
+        if (iconStr.includes('provider') || iconStr.includes('payment') || code.includes('provider') || name.includes('provider')) return Wallet;
         if (iconStr.includes('wallet') || iconStr.includes('bill') || iconStr.includes('settle')) return Wallet;
         if (iconStr.includes('coin') || iconStr.includes('plan')) return Coins;
         if (iconStr.includes('trend') || iconStr.includes('lead')) return TrendingUp;
@@ -714,10 +728,11 @@ export const useAdminDashboardLogic = () => {
             'members': 'Members Management',
             'leads': 'Leads & Enquiries',
             'admin-plans': 'Subscription Plans',
+            'subscriptions': 'Client Subscriptions & Expiry',
             'attendance': 'Attendance Overview',
             'settlements': 'Settlement Requests',
             'trainers': 'Trainers Directory',
-            'revenue': 'Reports & Analytics',
+            'revenue': 'Platform Revenue & Invoices',
             'announcements': 'Announcements',
             'user-master': 'Admin User Master',
             'user-groups': 'User Group Master',
@@ -737,54 +752,54 @@ export const useAdminDashboardLogic = () => {
         document.title = `${pageTitle} | GymHood Admin`;
     }, [activeMenuTitle]);
 
-    // Platform Metrics
-    const totalCompanies = companiesList.length > 0 ? companiesList.length : (stats.totalGymBrands || (gymsList.length > 0 ? new Set(gymsList.map(g => g.name)).size : 16));
-    const activeCompanies = companiesList.length > 0 ? companiesList.filter(c => c.status === 'active' || c.is_active !== false).length : Math.max(1, Math.round(totalCompanies * 0.81));
-    const trialCompanies = companiesList.length > 0 ? companiesList.filter(c => c.status === 'trial' || c.subscription_status === 'trial').length : Math.max(1, Math.round(totalCompanies * 0.13));
-    const suspendedCompanies = Math.max(0, totalCompanies - activeCompanies - trialCompanies);
+    // 100% Real DB Platform Metrics (zero hardcoded multipliers or fake fallback numbers)
+    const platform = stats?.platform || {};
 
-    const totalBranches = gymsList.length > 0 ? gymsList.length : (stats.totalGyms || 48);
-    const totalUsers = gymOwners.length > 0 ? (gymOwners.length * 4) : Number(stats.totalUsers * 3 || 1274);
-    
-    const paidSubscriptions = gymsList.filter(g => g.subscriptionStatus === 'active' || g.isVerified).length || Math.round(totalBranches * 0.75);
-    const trialSubscriptions = gymsList.filter(g => g.subscriptionStatus === 'trial' || (!g.isVerified && g.assignedPlan)).length || Math.round(totalBranches * 0.20);
-    const totalActiveSubscriptions = paidSubscriptions + trialSubscriptions;
+    const totalCompanies = platform.companies?.total ?? companiesList.length ?? 0;
+    const activeCompanies = platform.companies?.active ?? 0;
+    const trialCompanies = platform.companies?.trial ?? 0;
+    const graceCompanies = platform.companies?.grace ?? 0;
+    const expiredCompanies = platform.companies?.expired ?? 0;
+    const suspendedCompanies = platform.companies?.suspended ?? 0;
+    const newCompaniesThisMonth = platform.companies?.newThisMonth ?? 0;
 
-    const mrr = stats.totalRevenue ? Number(stats.totalRevenue) : 248320;
-    const upcomingRenewalsCount = gymsList.filter(g => g.subscriptionExpiry && new Date(g.subscriptionExpiry) > new Date()).length || 18;
+    const totalBranches = platform.branches?.total ?? gymsList.length ?? 0;
+    const newBranchesThisMonth = platform.branches?.newThisMonth ?? 0;
 
-    // Charts data
-    const companyGrowthData = [
-        { month: 'May', companies: Math.max(2, Math.round(totalCompanies * 0.25)), branches: Math.max(5, Math.round(totalBranches * 0.22)) },
-        { month: 'Jun', companies: Math.max(3, Math.round(totalCompanies * 0.40)), branches: Math.max(8, Math.round(totalBranches * 0.38)) },
-        { month: 'Jul', companies: Math.max(5, Math.round(totalCompanies * 0.55)), branches: Math.max(12, Math.round(totalBranches * 0.52)) },
-        { month: 'Aug', companies: Math.max(7, Math.round(totalCompanies * 0.70)), branches: Math.max(18, Math.round(totalBranches * 0.68)) },
-        { month: 'Sep', companies: Math.max(9, Math.round(totalCompanies * 0.85)), branches: Math.max(26, Math.round(totalBranches * 0.82)) },
-        { month: 'Oct', companies: totalCompanies, branches: totalBranches },
-    ];
+    const totalStaffUsers = platform.users?.staff ?? 0;
+    const totalMembers = platform.users?.members ?? stats.totalUsers ?? 0;
+    const totalUsers = platform.users?.total ?? (totalStaffUsers + totalMembers);
 
-    const subscriptionRevenueData = [
-        { month: 'May', mrr: Math.round(mrr * 0.58), collections: Math.round(mrr * 0.55) },
-        { month: 'Jun', mrr: Math.round(mrr * 0.68), collections: Math.round(mrr * 0.64) },
-        { month: 'Jul', mrr: Math.round(mrr * 0.76), collections: Math.round(mrr * 0.73) },
-        { month: 'Aug', mrr: Math.round(mrr * 0.85), collections: Math.round(mrr * 0.82) },
-        { month: 'Sep', mrr: Math.round(mrr * 0.93), collections: Math.round(mrr * 0.90) },
-        { month: 'Oct', mrr: mrr, collections: Math.round(mrr * 0.97) },
-    ];
+    const paidSubscriptions = platform.subscriptions?.paid ?? 0;
+    const trialSubscriptions = platform.subscriptions?.trial ?? 0;
+    const totalActiveSubscriptions = platform.subscriptions?.activeTotal ?? (paidSubscriptions + trialSubscriptions);
+    const expiring7Days = platform.subscriptions?.expiring7Days ?? 0;
+    const expiring15Days = platform.subscriptions?.expiring15Days ?? 0;
+    const upcomingRenewalsCount = platform.subscriptions?.renewing30Days ?? 0;
+    const autoRenewPct = platform.subscriptions?.autoRenewPct ?? 0;
+    const retentionPct = platform.subscriptions?.retentionPct ?? 0;
 
-    const subscriptionPlanData = [
-        { name: 'Starter Tier', companies: Math.max(2, Math.round(totalCompanies * 0.35)), pct: 35, price: '₹1,999/mo', color: '#8b5cf6' },
-        { name: 'Growth Tier', companies: Math.max(2, Math.round(totalCompanies * 0.28)), pct: 28, price: '₹4,999/mo', color: '#06b6d4' },
-        { name: 'Pro Tier', companies: Math.max(1, Math.round(totalCompanies * 0.24)), pct: 24, price: '₹9,999/mo', color: '#10b981' },
-        { name: 'Enterprise Tier', companies: Math.max(1, Math.round(totalCompanies * 0.13)), pct: 13, price: 'Custom', color: '#f59e0b' },
-    ];
+    const totalPlatformRevenue = platform.revenue?.totalEarnings ?? Number(stats.totalRevenue || 0);
+    const thisMonthRevenue = platform.revenue?.thisMonth ?? 0;
+    const lastMonthRevenue = platform.revenue?.lastMonth ?? 0;
+    const revenueGrowthPct = platform.revenue?.momGrowthPct ?? 0;
+    const mrr = platform.revenue?.mrr ?? 0;
+    const arr = platform.revenue?.arr ?? Math.round(mrr * 12);
+    const pendingDues = platform.revenue?.pendingDues ?? 0;
+    const unpaidInvoicesCount = platform.revenue?.unpaidInvoicesCount ?? 0;
 
-    const aiFeatureUsageData = [
-        { feature: 'Workout Plan Generation', requests: '52.4k', cost: '₹1,820', rate: '99.8%', width: '92%' },
-        { feature: 'Diet & Nutrition AI Planner', requests: '38.1k', cost: '₹1,340', rate: '99.7%', width: '74%' },
-        { feature: 'Member Churn Predictor', requests: '28.6k', cost: '₹980', rate: '99.6%', width: '58%' },
-        { feature: 'Auto-Followup & Retention Agent', requests: '23.7k', cost: '₹680', rate: '99.5%', width: '46%' },
-    ];
+    const companyGrowthData = Array.isArray(platform.companyGrowthData) ? platform.companyGrowthData : [];
+    const subscriptionRevenueData = Array.isArray(platform.subscriptionRevenueData) ? platform.subscriptionRevenueData : [];
+    const subscriptionPlanData = Array.isArray(platform.subscriptionPlanData) ? platform.subscriptionPlanData : [];
+    const companyHighlights = Array.isArray(platform.companyHighlights) ? platform.companyHighlights : [];
+    const recentPayments = Array.isArray(platform.recentPayments) ? platform.recentPayments : [];
+    const platformHealth = platform.health || {
+        status: loading ? 'Checking...' : 'Healthy',
+        dbConnected: !loading,
+        dbLatencyMs: 0,
+        activePlansCount: adminPlans.length || 0,
+        unpaidInvoicesCount: 0
+    };
 
     return {
         adminProfile,
@@ -868,18 +883,37 @@ export const useAdminDashboardLogic = () => {
         totalCompanies,
         activeCompanies,
         trialCompanies,
+        graceCompanies,
+        expiredCompanies,
         suspendedCompanies,
+        newCompaniesThisMonth,
         totalBranches,
+        newBranchesThisMonth,
         totalUsers,
+        totalStaffUsers,
+        totalMembers,
         paidSubscriptions,
         trialSubscriptions,
         totalActiveSubscriptions,
-        mrr,
+        expiring7Days,
+        expiring15Days,
         upcomingRenewalsCount,
+        autoRenewPct,
+        retentionPct,
+        totalPlatformRevenue,
+        thisMonthRevenue,
+        lastMonthRevenue,
+        revenueGrowthPct,
+        mrr,
+        arr,
+        pendingDues,
+        unpaidInvoicesCount,
         companyGrowthData,
         subscriptionRevenueData,
         subscriptionPlanData,
-        aiFeatureUsageData
+        companyHighlights,
+        recentPayments,
+        platformHealth
     };
 };
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { 
-    RefreshCw, ChevronRight, ChevronDown, Loader2, Building2
+    RefreshCw, ChevronRight, ChevronDown, Loader2, Building2, Layers
 } from 'lucide-react';
 import { useCompanyPermissionsLogic } from './companyPermissions.logic';
 
@@ -14,10 +14,12 @@ import { useCompanyPermissionsLogic } from './companyPermissions.logic';
 export const CompanyPermissionsPage = ({ initialCompanyId }) => {
     const {
         companies,
+        companyMeta,
         selectedCompanyId,
         permissions,
         loading,
         saving,
+        resyncing,
         flatDisplayRows,
         hasUnsavedChanges,
         handleCompanyChange,
@@ -25,21 +27,28 @@ export const CompanyPermissionsPage = ({ initialCompanyId }) => {
         handleRightChange,
         isColumnAllSelected,
         handleColumnToggle,
-        handleSaveChanges
+        handleSaveChanges,
+        handleResyncFromPlan
     } = useCompanyPermissionsLogic({ initialCompanyId });
+
+    const indentClass = (level) => {
+        if (level <= 0) return '';
+        if (level === 1) return 'pl-5';
+        return 'pl-10';
+    };
 
     return (
         <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-3">
             {/* Top Toolbar */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#121622] px-4 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs">
                 {/* Left: Company Selector Dropdown */}
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                     <div className="flex items-center gap-2">
                         <Building2 className="w-4 h-4 text-orange-500 shrink-0" />
                         <select
                             value={selectedCompanyId}
                             onChange={handleCompanyChange}
-                            disabled={loading || saving}
+                            disabled={loading || saving || resyncing}
                             className="px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151926] text-slate-800 dark:text-slate-100 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all cursor-pointer min-w-[240px]"
                         >
                             <option value="">Select Company</option>
@@ -51,6 +60,24 @@ export const CompanyPermissionsPage = ({ initialCompanyId }) => {
                         </select>
                     </div>
 
+                    {companyMeta && (
+                        <div className="flex items-center gap-2">
+                            {companyMeta.current_plan && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                                    <Layers className="w-3 h-3" />
+                                    {companyMeta.current_plan.name}
+                                </span>
+                            )}
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                companyMeta.rights_override_mode === 'custom_override'
+                                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                            }`}>
+                                {companyMeta.rights_override_mode === 'custom_override' ? 'Custom Override' : 'Plan Synced'}
+                            </span>
+                        </div>
+                    )}
+
                     {hasUnsavedChanges && (
                         <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 animate-pulse">
                             Unsaved Changes
@@ -58,22 +85,37 @@ export const CompanyPermissionsPage = ({ initialCompanyId }) => {
                     )}
                 </div>
 
-                {/* Right: Save Changes Button */}
-                <button
-                    type="button"
-                    onClick={handleSaveChanges}
-                    disabled={saving || !selectedCompanyId}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-bold text-white rounded-xl shadow-xs bg-[#f97316] hover:bg-[#ea580c] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
-                >
-                    {saving ? (
-                        <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Saving...</span>
-                        </>
-                    ) : (
-                        <span>Save Changes</span>
+                {/* Right: Resync & Save Changes Buttons */}
+                <div className="flex items-center gap-2">
+                    {companyMeta?.current_plan_id && (
+                        <button
+                            type="button"
+                            onClick={handleResyncFromPlan}
+                            disabled={resyncing || saving || !selectedCompanyId}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 disabled:opacity-50 cursor-pointer"
+                            title="Reset permissions to match assigned SaaS plan"
+                        >
+                            <RefreshCw className={`w-3.5 h-3.5 ${resyncing ? 'animate-spin' : ''}`} />
+                            <span>Resync from Plan</span>
+                        </button>
                     )}
-                </button>
+
+                    <button
+                        type="button"
+                        onClick={handleSaveChanges}
+                        disabled={saving || resyncing || !selectedCompanyId}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-bold text-white rounded-xl shadow-xs bg-[#f97316] hover:bg-[#ea580c] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    >
+                        {saving ? (
+                            <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <span>Saving...</span>
+                            </>
+                        ) : (
+                            <span>Save Changes</span>
+                        )}
+                    </button>
+                </div>
             </div>
 
             {/* Table Container - Strictly Isolated Vertical Scroll */}
@@ -143,8 +185,7 @@ export const CompanyPermissionsPage = ({ initialCompanyId }) => {
                                             {/* Page / Menu Name */}
                                             <td className="px-4 py-2.5">
                                                 <div 
-                                                    className="flex items-center gap-2"
-                                                    style={{ paddingLeft: `${row.level * 20}px` }}
+                                                    className={`flex items-center gap-2 ${indentClass(row.level)}`}
                                                 >
                                                     {row.hasChildren ? (
                                                         <button

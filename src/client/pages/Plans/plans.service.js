@@ -7,10 +7,11 @@ export const clientPlansService = {
     /**
      * Get all plans belonging to a gym
      */
-    async getPlans(gymId) {
+    async getPlans(gymId, branchId = null) {
         if (!gymId) return { success: false, plans: [] };
         try {
-            const data = await api.get(`/gymdb/plans/gym/${gymId}`);
+            const qs = branchId && String(branchId).toUpperCase() !== 'ALL' ? `?branchId=${branchId}` : '';
+            const data = await api.get(`/gymdb/plans/gym/${gymId}${qs}`);
             if (data && data.success) {
                 return {
                     success: true,
@@ -47,6 +48,7 @@ export const clientPlansService = {
         if (!gymId) throw new Error('Gym ID is required to create a plan');
         const formattedPayload = {
             ...payload,
+            ...(payload.branchId ? { branchId: Number(payload.branchId) } : {}),
             validity: Number(payload.validity),
             price: Number(payload.price),
             discountPercent: Number(payload.discountPercent || 0),
@@ -65,6 +67,7 @@ export const clientPlansService = {
         if (!planId) throw new Error('Plan ID is required to update');
         const formattedPayload = {
             ...payload,
+            ...(payload.branchId ? { branchId: Number(payload.branchId) } : {}),
             validity: Number(payload.validity),
             price: Number(payload.price),
             discountPercent: Number(payload.discountPercent || 0),

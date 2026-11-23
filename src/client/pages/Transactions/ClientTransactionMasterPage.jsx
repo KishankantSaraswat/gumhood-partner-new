@@ -427,7 +427,7 @@ export const ClientTransactionMasterPage = ({ gym }) => {
                                                     </div>
                                                 ) : (
                                                     <span className="font-mono text-[10px] text-slate-400">
-                                                        {txn.id?.substring(0, 14)}...
+                                                        {String(txn.id || '').substring(0, 14)}...
                                                     </span>
                                                 )}
                                             </td>

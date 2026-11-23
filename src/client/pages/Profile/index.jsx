@@ -66,7 +66,7 @@ export const Profile = ({ gym }) => {
     if (loading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[350px] p-6 space-y-3">
-                <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
+                <Loader2 className="w-8 h-8 text-theme-primary animate-spin" />
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Loading facility profile...
                 </p>
@@ -102,7 +102,7 @@ export const Profile = ({ gym }) => {
     ];
 
     return (
-        <div className="w-full space-y-4 pb-12">
+        <div className="w-full space-y-2.5 pb-4">
             {/* Header Hero Card with Integrated Animated Tabs */}
             <ProfileHeader
                 gymData={gymData}
@@ -247,7 +247,7 @@ export const Profile = ({ gym }) => {
                                 type="button"
                                 onClick={() => handleSaveProfile()}
                                 disabled={saving}
-                                className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                                className="px-4 py-1.5 rounded-xl btn-theme-primary font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                             >
                                 {saving ? (
                                     <>

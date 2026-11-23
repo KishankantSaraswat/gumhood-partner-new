@@ -77,6 +77,10 @@ export function useAdminLoginLogic() {
                     localStorage.setItem('user', JSON.stringify(profile));
                     localStorage.setItem('admin', JSON.stringify(profile));
                     localStorage.setItem('admin_profile', JSON.stringify(profile));
+                    const userTheme = profile.themeColor || profile.theme_color;
+                    if (userTheme) localStorage.setItem('gym_app_theme', userTheme);
+                    const userMode = profile.themeMode || profile.theme_mode;
+                    if (userMode) localStorage.setItem('gym_theme_mode', userMode);
                 }
                 window.location.href = '/admin/dashboard';
                 return;
@@ -157,6 +161,10 @@ export function useAdminLoginLogic() {
                     localStorage.setItem('user', JSON.stringify(profile));
                     localStorage.setItem('admin', JSON.stringify(profile));
                     localStorage.setItem('admin_profile', JSON.stringify(profile));
+                    const userTheme = profile.themeColor || profile.theme_color;
+                    if (userTheme) localStorage.setItem('gym_app_theme', userTheme);
+                    const userMode = profile.themeMode || profile.theme_mode;
+                    if (userMode) localStorage.setItem('gym_theme_mode', userMode);
                 }
                 window.location.href = '/admin/dashboard';
                 return;

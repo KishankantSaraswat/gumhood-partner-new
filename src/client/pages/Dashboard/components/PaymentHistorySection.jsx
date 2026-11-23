@@ -134,7 +134,7 @@ const PaymentHistorySection = ({ gym, onOpenSettlementModal }) => {
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-slate-800 text-sm">{txn.reason || 'Enrollment Record'}</p>
-                                                    <p className="text-[10px] text-slate-400 font-black tracking-tighter">ID: {txn.razorpayOrderId || txn.id?.substring(0, 12)}</p>
+                                                    <p className="text-[10px] text-slate-400 font-black tracking-tighter">ID: {txn.razorpayOrderId || String(txn.id || '').substring(0, 12)}</p>
                                                 </div>
                                             </div>
                                         </td>

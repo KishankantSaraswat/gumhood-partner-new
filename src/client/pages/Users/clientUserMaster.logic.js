@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import clientRbacService, { getStoredCompanyId } from '../../services/clientRbac.service';
+import branchService from '../../services/branch.service';
 import { useAlert } from '../../../context/AlertContext';
 import { usePagination, useSorting } from '../../../common';
 
@@ -13,7 +14,8 @@ export const INITIAL_CLIENT_USER_FORM = {
     groupId: '',
     managerId: '',
     isCompanyOwner: false,
-    status: true
+    status: true,
+    branchAssignments: []
 };
 
 export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
@@ -23,6 +25,7 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
     const [activeTab, setActiveTab] = useState('list');
     const [users, setUsers] = useState([]);
     const [groups, setGroups] = useState([]);
+    const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
@@ -31,6 +34,7 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
     const [filterLoginId, setFilterLoginId] = useState('');
     const [filterPhone, setFilterPhone] = useState('');
     const [filterGroup, setFilterGroup] = useState('all');
+    const [filterBranch, setFilterBranch] = useState('all');
     const [filterManager, setFilterManager] = useState('all');
     const [filterStatus, setFilterStatus] = useState('all');
 
@@ -56,16 +60,21 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
         setLoading(true);
         try {
             const companyId = getStoredCompanyId();
-            const [usersData, groupsData] = await Promise.all([
+            const [usersData, groupsData, branchesData] = await Promise.all([
                 clientRbacService.getUsers(companyId),
-                clientRbacService.getGroups(companyId)
+                clientRbacService.getGroups(companyId),
+                branchService.getBranches({ companyId }).catch(() => ({ branches: [] }))
             ]);
 
             const usersList = Array.isArray(usersData) ? usersData : (usersData.users || usersData.data || []);
             const groupsList = Array.isArray(groupsData) ? groupsData : (groupsData.groups || groupsData.data || []);
+            const branchesList = Array.isArray(branchesData?.branches)
+                ? branchesData.branches
+                : (Array.isArray(branchesData) ? branchesData : []);
 
             setUsers(usersList);
             setGroups(groupsList);
+            setBranches(branchesList);
         } catch (err) {
             console.error('Failed to load client staff users or groups:', err);
             showAlert({
@@ -81,17 +90,31 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
     // User Form actions
     const handleCreateClick = () => {
         setEditingUser(null);
+        const storedActive = localStorage.getItem('active_branch_id');
+        const preferredBranch = branches.find((b) => String(b.id) === String(storedActive)) || branches[0];
+        const defaultAssignments = preferredBranch
+            ? [{ branchId: Number(preferredBranch.id), isDefault: true, branchGroupId: '' }]
+            : [];
         setFormData({
             ...INITIAL_CLIENT_USER_FORM,
-            groupId: groups.length > 0 ? String(groups[0].id) : ''
+            groupId: groups.length > 0 ? String(groups[0].id) : '',
+            branchAssignments: defaultAssignments
         });
         setFormErrors({});
         setShowPassword(false);
         setActiveTab('form');
     };
 
-    const handleEditClick = (user) => {
+    const handleEditClick = async (user) => {
         setEditingUser(user);
+        const initialAssignments = Array.isArray(user.assignedBranches)
+            ? user.assignedBranches.map((ab) => ({
+                branchId: Number(ab.branchId),
+                isDefault: Boolean(ab.isDefault),
+                branchGroupId: ab.branchGroupId ? String(ab.branchGroupId) : ''
+            }))
+            : [];
+
         setFormData({
             name: user.name || '',
             email: user.email || '',
@@ -102,11 +125,81 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
             groupId: user.groupId || user.group_id ? String(user.groupId || user.group_id) : '',
             managerId: user.managerId || user.manager_id ? String(user.managerId || user.manager_id) : '',
             isCompanyOwner: Boolean(user.isCompanyOwner || user.is_company_owner),
-            status: user.status !== false && user.status !== 0
+            status: user.status !== false && user.status !== 0,
+            branchAssignments: initialAssignments
         });
         setFormErrors({});
         setShowPassword(false);
         setActiveTab('form');
+
+        if (!user.isCompanyOwner && !user.is_company_owner) {
+            try {
+                const res = await branchService.getUserBranches(user.id);
+                if (Array.isArray(res?.branches)) {
+                    const loadedAssignments = res.branches
+                        .filter((b) => b.assigned)
+                        .map((b) => ({
+                            branchId: Number(b.branchId),
+                            isDefault: Boolean(b.isDefault),
+                            branchGroupId: b.branchGroupId ? String(b.branchGroupId) : ''
+                        }));
+                    setFormData((prev) => ({
+                        ...prev,
+                        branchAssignments: loadedAssignments
+                    }));
+                }
+            } catch (err) {
+                console.warn('Could not load user branch details:', err?.message);
+            }
+        }
+    };
+
+    const handleToggleBranchAssignment = (branchId) => {
+        const numericId = Number(branchId);
+        setFormData((prev) => {
+            const current = prev.branchAssignments || [];
+            const exists = current.some((item) => Number(item.branchId) === numericId);
+            let next;
+            if (exists) {
+                next = current.filter((item) => Number(item.branchId) !== numericId);
+                if (next.length > 0 && !next.some((item) => item.isDefault)) {
+                    next[0] = { ...next[0], isDefault: true };
+                }
+            } else {
+                next = [
+                    ...current,
+                    {
+                        branchId: numericId,
+                        isDefault: current.length === 0,
+                        branchGroupId: ''
+                    }
+                ];
+            }
+            return { ...prev, branchAssignments: next };
+        });
+    };
+
+    const handleSetDefaultBranch = (branchId) => {
+        const numericId = Number(branchId);
+        setFormData((prev) => ({
+            ...prev,
+            branchAssignments: (prev.branchAssignments || []).map((item) => ({
+                ...item,
+                isDefault: Number(item.branchId) === numericId
+            }))
+        }));
+    };
+
+    const handleChangeBranchRole = (branchId, branchGroupId) => {
+        const numericId = Number(branchId);
+        setFormData((prev) => ({
+            ...prev,
+            branchAssignments: (prev.branchAssignments || []).map((item) =>
+                Number(item.branchId) === numericId
+                    ? { ...item, branchGroupId: branchGroupId || '' }
+                    : item
+            )
+        }));
     };
 
     const handleCancelForm = () => {
@@ -141,6 +234,9 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
         if (!formData.groupId) {
             errors.groupId = 'Please select a User Group';
         }
+        if (!formData.isCompanyOwner && branches.length > 0 && (!Array.isArray(formData.branchAssignments) || formData.branchAssignments.length === 0)) {
+            errors.branchAssignments = 'Assign at least one branch to this staff user';
+        }
 
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
@@ -154,21 +250,31 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
         setSubmitting(true);
         try {
             const companyId = getStoredCompanyId();
+            const rawAssignments = formData.branchAssignments || [];
+            const hasDefault = rawAssignments.some((b) => b.isDefault);
+            const normalizedAssignments = formData.isCompanyOwner
+                ? []
+                : rawAssignments.map((b, idx) => ({
+                    branchId: Number(b.branchId),
+                    isDefault: hasDefault ? Boolean(b.isDefault) : idx === 0,
+                    branchGroupId: b.branchGroupId ? Number(b.branchGroupId) : null
+                }));
+
+            const payload = {
+                ...formData,
+                companyId,
+                branchAssignments: normalizedAssignments
+            };
+
             if (editingUser) {
-                await clientRbacService.updateUser(editingUser.id, {
-                    ...formData,
-                    companyId
-                });
+                await clientRbacService.updateUser(editingUser.id, payload);
                 showAlert({
                     type: 'success',
                     title: 'User Updated',
                     message: `User "${formData.name}" has been updated successfully.`
                 });
             } else {
-                await clientRbacService.createUser({
-                    ...formData,
-                    companyId
-                });
+                await clientRbacService.createUser(payload);
                 showAlert({
                     type: 'success',
                     title: 'User Created',
@@ -228,6 +334,7 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
         setFilterLoginId('');
         setFilterPhone('');
         setFilterGroup('all');
+        setFilterBranch('all');
         setFilterManager('all');
         setFilterStatus('all');
     };
@@ -239,6 +346,13 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
             if (filterLoginId && !(user.login_id || user.username || user.loginId)?.toLowerCase().includes(filterLoginId.toLowerCase())) return false;
             if (filterPhone && !user.phone?.includes(filterPhone)) return false;
             if (filterGroup !== 'all' && String(user.groupId || user.group_id) !== String(filterGroup)) return false;
+            if (filterBranch !== 'all') {
+                const isOwner = Boolean(user.isCompanyOwner || user.is_company_owner);
+                const assigned = Array.isArray(user.assignedBranches) ? user.assignedBranches : [];
+                if (!isOwner && !assigned.some(b => String(b.branchId) === String(filterBranch))) {
+                    return false;
+                }
+            }
             if (filterManager !== 'all' && String(user.managerId || user.manager_id) !== String(filterManager)) return false;
             if (filterStatus !== 'all') {
                 const isActive = user.status !== false && user.status !== 0;
@@ -252,7 +366,7 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
             if (sortDirection === 'asc') return String(valA).localeCompare(String(valB));
             return String(valB).localeCompare(String(valA));
         });
-    }, [users, filterUsername, filterLoginId, filterPhone, filterGroup, filterManager, filterStatus, sortKey, sortDirection]);
+    }, [users, filterUsername, filterLoginId, filterPhone, filterGroup, filterBranch, filterManager, filterStatus, sortKey, sortDirection]);
 
     const paginatedUsers = useMemo(() => {
         const start = (pagination.currentPage - 1) * pagination.rowsPerPage;
@@ -264,6 +378,7 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
         setActiveTab,
         users,
         groups,
+        branches,
         loading,
         submitting,
         filterUsername,
@@ -274,6 +389,8 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
         setFilterPhone,
         filterGroup,
         setFilterGroup,
+        filterBranch,
+        setFilterBranch,
         filterManager,
         setFilterManager,
         filterStatus,
@@ -297,6 +414,9 @@ export const useClientUserMasterLogic = ({ onNavigate } = {}) => {
         handleEditClick,
         handleCancelForm,
         handleSubmitUserForm,
+        handleToggleBranchAssignment,
+        handleSetDefaultBranch,
+        handleChangeBranchRole,
         handleDeleteUser,
         handleConfirmDelete,
         handleResetFilters,

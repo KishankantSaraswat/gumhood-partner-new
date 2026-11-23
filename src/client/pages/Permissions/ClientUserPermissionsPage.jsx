@@ -57,7 +57,11 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                     type="button"
                     onClick={handleSaveChanges}
                     disabled={saving || !selectedUserId}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-bold text-white rounded-xl shadow-xs bg-[#f97316] hover:bg-[#ea580c] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-bold text-white rounded-xl shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    style={{
+                        background: 'var(--gradient-primary, var(--app-primary, #f97316))',
+                        boxShadow: '0 4px 14px var(--color-primary-glow, rgba(249, 115, 22, 0.35))'
+                    }}
                 >
                     {saving ? (
                         <>
@@ -94,7 +98,8 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => handleColumnToggle(action)}
-                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 text-orange-500 focus:ring-orange-400 cursor-pointer"
+                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 cursor-pointer"
+                                                    style={{ accentColor: 'var(--app-primary, #f97316)' }}
                                                 />
                                             </div>
                                         </th>
@@ -172,7 +177,8 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                                                     type="checkbox"
                                                     checked={Boolean(p.view)}
                                                     onChange={(e) => handleRightChange(row.id, 'view', e.target.checked)}
-                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 text-orange-500 focus:ring-orange-400 cursor-pointer"
+                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 cursor-pointer"
+                                                    style={{ accentColor: 'var(--app-primary, #f97316)' }}
                                                 />
                                             </td>
 
@@ -182,7 +188,8 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                                                     type="checkbox"
                                                     checked={Boolean(p.add)}
                                                     onChange={(e) => handleRightChange(row.id, 'add', e.target.checked)}
-                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 text-orange-500 focus:ring-orange-400 cursor-pointer"
+                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 cursor-pointer"
+                                                    style={{ accentColor: 'var(--app-primary, #f97316)' }}
                                                 />
                                             </td>
 
@@ -192,7 +199,8 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                                                     type="checkbox"
                                                     checked={Boolean(p.edit)}
                                                     onChange={(e) => handleRightChange(row.id, 'edit', e.target.checked)}
-                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 text-orange-500 focus:ring-orange-400 cursor-pointer"
+                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 cursor-pointer"
+                                                    style={{ accentColor: 'var(--app-primary, #f97316)' }}
                                                 />
                                             </td>
 
@@ -202,7 +210,8 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                                                     type="checkbox"
                                                     checked={Boolean(p.delete)}
                                                     onChange={(e) => handleRightChange(row.id, 'delete', e.target.checked)}
-                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 text-orange-500 focus:ring-orange-400 cursor-pointer"
+                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 cursor-pointer"
+                                                    style={{ accentColor: 'var(--app-primary, #f97316)' }}
                                                 />
                                             </td>
 
@@ -212,7 +221,8 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                                                     type="checkbox"
                                                     checked={Boolean(p.excel)}
                                                     onChange={(e) => handleRightChange(row.id, 'excel', e.target.checked)}
-                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 text-orange-500 focus:ring-orange-400 cursor-pointer"
+                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 cursor-pointer"
+                                                    style={{ accentColor: 'var(--app-primary, #f97316)' }}
                                                 />
                                             </td>
 
@@ -222,7 +232,8 @@ export const ClientUserPermissionsPage = ({ initialUserId }) => {
                                                     type="checkbox"
                                                     checked={Boolean(isRowAllChecked)}
                                                     onChange={(e) => handleRightChange(row.id, 'all', e.target.checked)}
-                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 text-orange-500 focus:ring-orange-400 cursor-pointer"
+                                                    className="w-3.5 h-3.5 rounded border-slate-300 dark:border-white/20 cursor-pointer"
+                                                    style={{ accentColor: 'var(--app-primary, #f97316)' }}
                                                 />
                                             </td>
                                         </tr>

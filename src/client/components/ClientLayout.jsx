@@ -349,7 +349,7 @@ export const ClientLayout = ({ children, activeRoute = '/profile', activeTitle }
                                     } group relative`}
                                     title={isCollapsed ? (item.menuName || item.menu_name) : ''}
                                 >
-                                    <ItemIcon className={`w-4 h-4 shrink-0 ${isParentActive ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white'} transition-colors`} />
+                                    <ItemIcon className={`w-4 h-4 shrink-0 ${isParentActive ? 'themed-icon-active font-bold' : 'text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white'} transition-colors`} />
                                     
                                     {!isCollapsed && (
                                         <div className="flex items-center justify-between flex-1">
@@ -363,7 +363,7 @@ export const ClientLayout = ({ children, activeRoute = '/profile', activeTitle }
                                                     className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-md hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
                                                     title={isExpanded ? 'Collapse' : 'Expand'}
                                                 >
-                                                    {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                                    {isExpanded ? <ChevronDown className="w-3.5 h-3.5 themed-icon-active" /> : <ChevronRight className="w-3.5 h-3.5" />}
                                                 </span>
                                             )}
                                         </div>
@@ -372,7 +372,7 @@ export const ClientLayout = ({ children, activeRoute = '/profile', activeTitle }
 
                                 {/* Nested Child Submenus */}
                                 {hasChildren && isExpanded && !isCollapsed && (
-                                    <div className="ml-5 pl-2.5 border-l-2 border-amber-500/30 dark:border-amber-500/20 space-y-1 pt-0.5">
+                                    <div className="ml-5 pl-2.5 border-l-2 themed-submenu-border space-y-1 pt-0.5">
                                         {item.children.map((child) => {
                                             const ChildIcon = getMenuIconComponent(child);
                                             const childRoute = (child.route || '').toLowerCase().replace(/\/+$/, '');
@@ -441,7 +441,7 @@ export const ClientLayout = ({ children, activeRoute = '/profile', activeTitle }
             {/* Main Page Area */}
             <main className="flex-1 flex flex-col overflow-hidden bg-transparent">
                 <header 
-                    className="themed-header-bg h-16 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shrink-0 transition-all"
+                    className="themed-header-bg h-11 flex items-center justify-between px-3 sm:px-4 sticky top-0 z-30 shrink-0 transition-all"
                     style={!isDark ? {
                         background: 'linear-gradient(90deg, color-mix(in srgb, var(--grad-primary-from, #f97316) 10%, #ffffff) 0%, #ffffff 48%, color-mix(in srgb, var(--grad-primary-to, #ea580c) 8%, #ffffff) 100%)',
                         backdropFilter: 'blur(20px)',
@@ -458,55 +458,50 @@ export const ClientLayout = ({ children, activeRoute = '/profile', activeTitle }
                             <Menu className="w-4 h-4" />
                         </button>
                         <div>
-                            <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+                            <h1 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                                 {activeTitle || 'Facility Profile & Settings'}
                             </h1>
-                            <p className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                                Welcome back, {userName}! Here's what's happening at {companyName} today.
-                            </p>
                         </div>
                     </div>
 
-                    {/* Search / Breadcrumbs */}
+                    {/* Global Quick Search Input with ⌘K badge */}
                     <div className="hidden xl:flex items-center relative w-80">
                         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                         <input 
                             type="text" 
-                            placeholder="Search members, plans, invoices..." 
-                            className="w-full pl-9 pr-12 py-1.5 text-xs rounded-full border border-slate-200/90 dark:border-white/10 bg-white/70 dark:bg-white/5 text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none focus:border-orange-400 focus:bg-white dark:focus:bg-white/10 transition-all shadow-2xs" 
+                            placeholder="Search members, plans, requests..." 
+                            className="w-full pl-9 pr-12 py-1.5 text-xs rounded-full border border-slate-200/90 dark:border-white/10 bg-white/70 dark:bg-white/5 text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none theme-input focus:bg-white dark:focus:bg-white/10 transition-all shadow-2xs" 
                         />
                         <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 rounded-md select-none">⌘K</kbd>
                     </div>
 
                     <div className="flex items-center gap-2.5 sm:gap-3">
-                        {/* Financial Year Context Switcher */}
-                        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 glass-pill-dark rounded-xl text-xs font-bold text-slate-800 dark:text-amber-400 cursor-pointer shadow-2xs hover:border-slate-300 dark:hover:border-white/20 transition-all">
-                            <span>2026 - 2027</span>
-                            <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
-                        </div>
-
                         {/* Dark / Light Toggle */}
                         <ThemeToggle />
 
                         {/* Announcements Bell */}
                         <button
                             onClick={() => navigate('/announcements')}
-                            className="relative w-9 h-9 rounded-xl glass-pill-dark text-slate-600 dark:text-slate-300 hover:text-orange-500 flex items-center justify-center transition-all cursor-pointer"
-                            title="Notifications"
+                            className="relative w-7 h-7 rounded-lg glass-pill-dark text-slate-600 dark:text-slate-300 hover:text-theme-primary flex items-center justify-center transition-all cursor-pointer"
+                            title="Announcements & Notices"
                         >
-                            <Bell className="w-4 h-4" />
-                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white font-black text-[9px] flex items-center justify-center shadow-xs">
-                                5
-                            </span>
+                            <Bell className="w-3.5 h-3.5" />
                         </button>
 
                         {/* Profile Chip & Menu */}
                         <div className="relative" ref={profileMenuRef}>
                             <button
                                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                                className="flex items-center gap-2 pl-1 pr-2.5 py-1 glass-pill-dark rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all cursor-pointer"
+                                className="flex items-center gap-2 pl-1 pr-2.5 py-0.5 glass-pill-dark rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all cursor-pointer"
+                                title={userName}
                             >
-                                <div className="themed-avatar-ring w-8 h-8 rounded-full text-white font-black flex items-center justify-center text-xs shrink-0 transition-all duration-300 overflow-hidden">
+                                <div 
+                                    className="w-7 h-7 rounded-full text-white font-black flex items-center justify-center text-xs shrink-0 transition-all duration-300 overflow-hidden shadow-xs ring-2"
+                                    style={{
+                                        background: `linear-gradient(135deg, ${currentThemeConfig.gradientFrom} 0%, ${currentThemeConfig.gradientTo} 100%)`,
+                                        borderColor: currentThemeConfig.primary
+                                    }}
+                                >
                                     {userAvatar ? (
                                         <img src={userAvatar} alt={userName} className="w-full h-full object-cover rounded-full" />
                                     ) : (
@@ -557,7 +552,7 @@ export const ClientLayout = ({ children, activeRoute = '/profile', activeTitle }
 
                                     {/* Color Theme Selector */}
                                     <div className="px-3 pb-2.5">
-                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 dark:text-slate-500 mb-2">Color Theme</p>
+                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 dark:text-slate-500 mb-2">Color</p>
                                         <ThemeColorPicker />
                                     </div>
 
@@ -579,7 +574,7 @@ export const ClientLayout = ({ children, activeRoute = '/profile', activeTitle }
                 </header>
 
                 {/* Content Container */}
-                <div className="flex-1 overflow-y-auto p-4 sm:p-5 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto p-2.5 sm:p-3.5 custom-scrollbar">
                     {children}
                 </div>
             </main>

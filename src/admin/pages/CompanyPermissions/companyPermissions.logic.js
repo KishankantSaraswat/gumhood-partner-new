@@ -19,6 +19,8 @@ export const useCompanyPermissionsLogic = ({ initialCompanyId } = {}) => {
     const [expandedNodeIds, setExpandedNodeIds] = useState(new Set());
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [resyncing, setResyncing] = useState(false);
+    const [companyMeta, setCompanyMeta] = useState(null);
 
     // Initial load: Fetch companies & client menu tree
     useEffect(() => {
@@ -75,7 +77,9 @@ export const useCompanyPermissionsLogic = ({ initialCompanyId } = {}) => {
         if (!companyId) return;
         setLoading(true);
         try {
-            const rights = await companyService.getCompanyRights(companyId);
+            const rightsRes = await companyService.getCompanyRightsWithMeta(companyId);
+            setCompanyMeta(rightsRes?.company || null);
+            const rights = rightsRes?.rights || rightsRes;
             const rightsMap = {};
 
             // Helper to collect all page IDs from client menu tree
@@ -282,8 +286,11 @@ export const useCompanyPermissionsLogic = ({ initialCompanyId } = {}) => {
                 delete_right: Boolean(permissions[pageId]?.delete)
             }));
 
-            await companyService.saveCompanyRights(selectedCompanyId, rightsArray);
+            const res = await companyService.saveCompanyRights(selectedCompanyId, rightsArray);
             setInitialPermissions(JSON.parse(JSON.stringify(permissions)));
+            if (res?.rights_override_mode) {
+                setCompanyMeta((prev) => (prev ? { ...prev, rights_override_mode: res.rights_override_mode } : prev));
+            }
 
             const companyName = companies.find(c => String(c.id) === String(selectedCompanyId))?.name || 'Selected Company';
             showAlert({
@@ -303,18 +310,42 @@ export const useCompanyPermissionsLogic = ({ initialCompanyId } = {}) => {
         }
     };
 
+    const handleResyncFromPlan = async () => {
+        if (!selectedCompanyId) return;
+        setResyncing(true);
+        try {
+            await companyService.syncCompanyRightsFromPlan(selectedCompanyId);
+            await loadCompanyRights(selectedCompanyId);
+            showAlert({
+                type: 'success',
+                title: 'Permissions Resynced',
+                message: 'Company menu permissions have been restored from its assigned SaaS plan.'
+            });
+        } catch (err) {
+            showAlert({
+                type: 'error',
+                title: 'Resync Failed',
+                message: err.message || 'Could not resync permissions from plan.'
+            });
+        } finally {
+            setResyncing(false);
+        }
+    };
+
     const hasUnsavedChanges = useMemo(() => {
         return JSON.stringify(permissions) !== JSON.stringify(initialPermissions);
     }, [permissions, initialPermissions]);
 
     return {
         companies,
+        companyMeta,
         selectedCompanyId,
         setSelectedCompanyId,
         menus,
         permissions,
         loading,
         saving,
+        resyncing,
         flatDisplayRows,
         hasUnsavedChanges,
         loadInitialData,
@@ -324,7 +355,8 @@ export const useCompanyPermissionsLogic = ({ initialCompanyId } = {}) => {
         handleRightChange,
         isColumnAllSelected,
         handleColumnToggle,
-        handleSaveChanges
+        handleSaveChanges,
+        handleResyncFromPlan
     };
 };
 

@@ -1,0 +1,147 @@
+/* ==========================================================================
+   Attendance Report Stylesheet
+   Matches executive dashboard layout with 5 visual charts, 
+   KPI cards, and DataTable without uppercase text transforms.
+   ========================================================================== */
+
+.attendance-report-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+}
+
+/* Card Wrappers */
+.report-chart-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 1.125rem 1.25rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    transition: all 0.2s ease;
+}
+
+.report-chart-card:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.04);
+}
+
+.dark .report-chart-card {
+    background: rgba(18, 22, 34, 0.95);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.5);
+}
+
+.dark .report-chart-card:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Donut Chart Center Badge */
+.donut-center-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+}
+
+/* Method badge styles */
+.method-pill-qr {
+    background: rgba(59, 130, 246, 0.1);
+    color: #2563eb;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.dark .method-pill-qr {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.method-pill-manual {
+    background: rgba(217, 70, 239, 0.1);
+    color: #c026d3;
+    border: 1px solid rgba(217, 70, 239, 0.2);
+}
+
+.dark .method-pill-manual {
+    background: rgba(217, 70, 239, 0.15);
+    color: #e879f9;
+    border-color: rgba(217, 70, 239, 0.3);
+}
+
+.method-pill-biometric {
+    background: rgba(245, 158, 11, 0.1);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.dark .method-pill-biometric {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+/* Status badge styles */
+.status-pill-present {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.dark .status-pill-present {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.status-pill-late {
+    background: rgba(245, 158, 11, 0.1);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.dark .status-pill-late {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+.status-pill-excused {
+    background: rgba(236, 72, 153, 0.1);
+    color: #db2777;
+    border: 1px solid rgba(236, 72, 153, 0.2);
+}
+
+.dark .status-pill-excused {
+    background: rgba(236, 72, 153, 0.15);
+    color: #f472b6;
+    border-color: rgba(236, 72, 153, 0.3);
+}
+
+.status-pill-default {
+    background: rgba(148, 163, 184, 0.1);
+    color: #475569;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.dark .status-pill-default {
+    background: rgba(148, 163, 184, 0.15);
+    color: #cbd5e1;
+    border-color: rgba(148, 163, 184, 0.3);
+}
+
+/* Peak Hours Custom Tooltip */
+.report-custom-tooltip {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    color: #ffffff;
+    font-size: 0.75rem;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+}

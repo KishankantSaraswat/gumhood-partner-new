@@ -64,6 +64,76 @@ export const clientMemberService = {
         const query = targetGymId ? `?gymId=${targetGymId}` : '';
         const response = await api.delete(`/api/v1/members/${id}${query}`);
         return response.data || response;
+    },
+
+    /**
+     * Get member's active plan summary, scheduled change, history, gym plans, and taxes
+     */
+    getPlanSummary: async (id, gymId) => {
+        const targetGymId = gymId || getStoredCompanyId();
+        const query = targetGymId ? `?gymId=${targetGymId}` : '';
+        const response = await api.get(`/api/v1/members/${id}/plan/summary${query}`);
+        return response.data || response;
+    },
+
+    /**
+     * Server-side dry-run preview of plan renew / upgrade / downgrade calculation
+     */
+    previewPlanAction: async (id, payload) => {
+        const targetGymId = payload.gymId || getStoredCompanyId();
+        const response = await api.post(`/api/v1/members/${id}/plan/preview`, {
+            ...payload,
+            gymId: Number(targetGymId)
+        });
+        return response.data || response;
+    },
+
+    /**
+     * Execute manual plan renewal
+     */
+    renewMemberPlan: async (id, payload) => {
+        const targetGymId = payload.gymId || getStoredCompanyId();
+        const response = await api.post(`/api/v1/members/${id}/plan/renew`, {
+            ...payload,
+            gymId: Number(targetGymId)
+        });
+        return response.data || response;
+    },
+
+    /**
+     * Execute manual plan upgrade / downgrade
+     */
+    changeMemberPlan: async (id, payload) => {
+        const targetGymId = payload.gymId || getStoredCompanyId();
+        const response = await api.post(`/api/v1/members/${id}/plan/change`, {
+            ...payload,
+            gymId: Number(targetGymId)
+        });
+        return response.data || response;
+    },
+
+    /**
+     * Cancel a scheduled plan change
+     */
+    cancelScheduledPlanChange: async (id, changeId, payload = {}) => {
+        const targetGymId = payload.gymId || getStoredCompanyId();
+        const response = await api.post(`/api/v1/members/${id}/plan/scheduled/${changeId}/cancel`, {
+            ...payload,
+            gymId: Number(targetGymId)
+        });
+        return response.data || response;
+    },
+
+    /**
+     * Transfer a member from current Home Branch to another branch
+     */
+    transferMemberBranch: async (id, payload) => {
+        const targetGymId = payload.gymId || getStoredCompanyId();
+        const response = await api.post(`/api/v1/members/${id}/transfer-branch`, {
+            ...payload,
+            gymId: Number(targetGymId)
+        });
+        return response.data || response;
     }
 };
 

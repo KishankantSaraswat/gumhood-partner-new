@@ -25,6 +25,7 @@ export const FilterPanel = ({
     onReset,
     applyText = 'Apply',
     resetText = 'Reset',
+    gridColsClassName = 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
     children,
     className = ''
 }) => {
@@ -75,7 +76,7 @@ export const FilterPanel = ({
             {isExpanded && (
                 <div className="p-3 sm:p-3.5 space-y-2.5" onKeyDown={handleKeyDown}>
                     {/* Inputs Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                    <div className={`grid ${gridColsClassName} gap-2.5`}>
                         {children}
                     </div>
 

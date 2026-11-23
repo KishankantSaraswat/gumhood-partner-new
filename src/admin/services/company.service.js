@@ -185,6 +185,19 @@ export const companyService = {
         }
     },
 
+    getCompanyRightsWithMeta: async (companyId) => {
+        try {
+            return await api.get(`/api/v1/admin/companies/${companyId}/rights`);
+        } catch (primaryErr) {
+            console.warn('Primary rights endpoint fallback triggered:', primaryErr?.message);
+            return await api.get(`/admin/companies/${companyId}/rights`);
+        }
+    },
+
+    syncCompanyRightsFromPlan: async (companyId, planId = null) => {
+        return await api.post(`/api/v1/admin/billing/subscriptions/${companyId}/sync-rights`, planId ? { planId } : {});
+    },
+
     /**
      * Get Company Rights Matrix
      * GET /api/v1/admin/companies/:companyId/rights

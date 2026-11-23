@@ -13,6 +13,12 @@ import UserMasterPage from '../Users/UserMasterPage';
 import GroupPermissionsPage from '../Permissions/GroupPermissionsPage';
 import UserPermissionsPage from '../Permissions/UserPermissionsPage';
 import CompanyPermissionsPage from '../CompanyPermissions/CompanyPermissionsPage';
+import ApiProviderPage from '../PaymentGateways/ApiProviderPage';
+import ApiConfigurationPage from '../PaymentGateways/ApiConfigurationPage';
+import ApiAccountPage from '../PaymentGateways/ApiAccountPage';
+import AdminPlansPage from '../Plans/AdminPlansPage';
+import SubscriptionsPage from '../Subscriptions/SubscriptionsPage';
+import PlatformRevenuePage from '../Revenue/PlatformRevenuePage';
 import { 
     SECTION_ROUTES, 
     resolveSectionFromMenu, 
@@ -110,19 +116,43 @@ const AdminDashboard = () => {
         totalCompanies,
         activeCompanies,
         trialCompanies,
-        suspendedCompanies,
+        graceCompanies,
+        expiredCompanies,
+        newCompaniesThisMonth,
         totalBranches,
+        newBranchesThisMonth,
         totalUsers,
+        totalStaffUsers,
+        totalMembers,
         paidSubscriptions,
         trialSubscriptions,
         totalActiveSubscriptions,
-        mrr,
+        expiring7Days,
         upcomingRenewalsCount,
+        autoRenewPct,
+        retentionPct,
+        totalPlatformRevenue,
+        thisMonthRevenue,
+        revenueGrowthPct,
+        mrr,
+        arr,
+        pendingDues,
+        unpaidInvoicesCount,
         companyGrowthData,
         subscriptionRevenueData,
         subscriptionPlanData,
-        aiFeatureUsageData
+        companyHighlights,
+        platformHealth
     } = useAdminDashboardLogic();
+
+    const hourNow = new Date().getHours();
+    const timeGreeting = hourNow < 12 ? 'Good Morning' : hourNow < 17 ? 'Good Afternoon' : 'Good Evening';
+    const currentMonthRange = (() => {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1);
+        const fmt = (d) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        return `${fmt(start)} - ${fmt(now)}`;
+    })();
 
     if (loading) {
         return (
@@ -307,14 +337,14 @@ const AdminDashboard = () => {
                                         } group relative`}
                                         title={isCollapsed ? (item.menuName || item.menu_name) : ''}
                                     >
-                                        <ItemIcon className={`w-4 h-4 shrink-0 ${isParentActive ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white'} transition-colors`} />
+                                        <ItemIcon className={`w-4 h-4 shrink-0 ${isParentActive ? 'themed-icon-active font-bold' : 'text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white'} transition-colors`} />
                                         
                                         {!isCollapsed && (
                                             <div className="flex items-center justify-between flex-1">
                                                 <span className="truncate">{item.menuName || item.menu_name}</span>
                                                 {hasChildren ? (
                                                     <span className="p-0.5 text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white transition-transform">
-                                                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5 themed-icon-active" /> : <ChevronRight className="w-3.5 h-3.5" />}
                                                     </span>
                                                 ) : item.menuLabel && item.menuLabel !== item.menuName ? (
                                                     <span
@@ -330,7 +360,7 @@ const AdminDashboard = () => {
 
                                     {/* Nested Child Submenus */}
                                     {hasChildren && isExpanded && !isCollapsed && (
-                                        <div className="ml-5 pl-2.5 border-l-2 border-amber-500/30 dark:border-amber-500/20 space-y-1 pt-0.5">
+                                        <div className="ml-5 pl-2.5 border-l-2 themed-submenu-border space-y-1 pt-0.5">
                                             {item.children.map((child) => {
                                                 const ChildIcon = getMenuIconComponent(child);
                                                 const childSection = resolveSectionFromMenu(child);
@@ -536,23 +566,23 @@ const AdminDashboard = () => {
                     </div>
                 </header>
 
-                <div className={`flex-1 ${['global-menus', 'user-master', 'user-groups', 'group-permissions', 'user-permissions', 'permissions-matrix', 'company-master'].includes(activeSection) ? 'overflow-hidden flex flex-col p-3 sm:p-4' : 'overflow-y-auto p-4 sm:p-5'} custom-scrollbar`}>
+                <div className={`flex-1 ${['global-menus', 'user-master', 'user-groups', 'group-permissions', 'user-permissions', 'permissions-matrix', 'company-master', 'api-providers', 'api-configurations', 'api-accounts', 'admin-plans', 'subscriptions', 'revenue'].includes(activeSection) ? 'overflow-hidden flex flex-col px-2.5 pt-2.5 pb-0 sm:px-3 sm:pt-3 sm:pb-0' : 'overflow-y-auto p-4 sm:p-5'} custom-scrollbar`}>
                     {/* Overview Section */}
                     {activeSection === 'overview' && (
                         <div className="space-y-4 max-w-[1600px] mx-auto">
-                            {/* Dashboard Welcome Hero Banner with Cybernetic Golden Runner */}
+                            {/* Dashboard Welcome Hero Banner */}
                             <div className="hero-runner-banner relative rounded-2xl border border-amber-500/30 p-5 sm:p-6 overflow-hidden shadow-xl flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6">
                                 <div className="max-w-xl z-10 space-y-2">
                                     <div className="flex items-center gap-2">
                                         <span className="px-3 py-1 rounded-full text-[10px] font-black tracking-widest bg-amber-400/20 border border-amber-400/35 text-amber-300 flex items-center gap-1.5 backdrop-blur-md">
-                                            <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" /> AI GYM OS • AUTONOMOUS OPERATIONS
+                                            <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" /> AI GYM OS • LIVE SAAS PLATFORM
                                         </span>
                                     </div>
                                     <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight flex items-center gap-2">
-                                        Good Morning, {adminName || 'Admin'} <span className="inline-block animate-bounce">👋</span>
+                                        {timeGreeting}, {adminName || 'Admin'} <span className="inline-block animate-bounce">👋</span>
                                     </h2>
                                     <p className="text-xs sm:text-sm text-slate-200 font-medium leading-relaxed">
-                                        Your gym network is running with <span className="text-amber-300 font-bold">{stats.totalGyms || 12} partner gyms</span> and <span className="text-emerald-400 font-bold">{Number(stats.totalUsers * 3 || 1274).toLocaleString('en-IN')} active members</span> across all branches today.
+                                        Your platform network currently runs <span className="text-amber-300 font-bold">{totalCompanies} partner compan{totalCompanies === 1 ? 'y' : 'ies'}</span>, <span className="text-cyan-300 font-bold">{totalBranches} active branch{totalBranches === 1 ? '' : 'es'}</span>, and <span className="text-emerald-400 font-bold">{Number(totalMembers).toLocaleString('en-IN')} registered members</span>.
                                     </p>
 
                                     <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -560,29 +590,33 @@ const AdminDashboard = () => {
                                             onClick={() => navigateToSection('revenue')}
                                             className="gold-gradient-btn px-5 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 shadow-lg hover:scale-105 transition-all cursor-pointer"
                                         >
-                                            <span>View AI Insights</span>
+                                            <span>Platform Revenue</span>
                                             <ArrowUpRight className="w-4 h-4 text-slate-950 font-black" />
                                         </button>
                                         <button
-                                            onClick={() => navigateToSection('gyms')}
+                                            onClick={() => navigateToSection('company-master')}
                                             className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-900/60 hover:bg-slate-900/80 border border-white/20 backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
                                         >
-                                            <span>Manage Gym Network</span>
+                                            <span>Manage Companies</span>
                                         </button>
                                     </div>
                                 </div>
 
-                                {/* Right Quick Action Feature Pills matching reference */}
+                                {/* Right Quick Action Shortcuts */}
                                 <div className="hidden sm:grid grid-cols-2 lg:grid-cols-1 gap-2 z-10 shrink-0 w-full lg:w-56">
                                     {[
-                                        { icon: Zap, label: 'Predict Member Churn' },
-                                        { icon: FileText, label: 'Automate Follow-ups' },
-                                        { icon: Award, label: 'AI Workout & Diet Plans' },
-                                        { icon: TrendingUp, label: 'Grow Your Revenue' },
+                                        { icon: Building2, label: 'Companies & Onboarding', section: 'company-master' },
+                                        { icon: Package, label: 'SaaS Plans & Quotas', section: 'admin-plans' },
+                                        { icon: CreditCard, label: 'Subscriptions & Renewals', section: 'subscriptions' },
+                                        { icon: TrendingUp, label: 'Platform Revenue Ledger', section: 'revenue' },
                                     ].map((item, idx) => {
                                         const ItemIcon = item.icon;
                                         return (
-                                            <div key={idx} className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/60 border border-amber-400/20 backdrop-blur-md text-[11px] font-bold text-slate-200 hover:border-amber-400/50 hover:text-white transition-all cursor-pointer">
+                                            <div
+                                                key={idx}
+                                                onClick={() => navigateToSection(item.section)}
+                                                className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/60 border border-amber-400/20 backdrop-blur-md text-[11px] font-bold text-slate-200 hover:border-amber-400/50 hover:text-white transition-all cursor-pointer"
+                                            >
                                                 <ItemIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                                 <span className="truncate">{item.label}</span>
                                             </div>
@@ -591,39 +625,31 @@ const AdminDashboard = () => {
                                 </div>
                             </div>
 
-                            {/* Filter Bar with Clean White Glass Pills */}
+                            {/* Filter Bar with Live DB Context Pills */}
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex flex-wrap items-center gap-2.5">
                                     <div className="flex items-center gap-2 glass-pill-dark px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer shadow-2xs">
                                         <Calendar className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
-                                        <select
-                                            value={revenuePeriod}
-                                            onChange={(e) => setRevenuePeriod(e.target.value)}
-                                            className="bg-transparent border-none outline-none font-bold cursor-pointer text-xs"
-                                        >
-                                            <option value="totalRevenue">This Month</option>
-                                            <option value="currentMonth">All Time</option>
-                                            <option value="lastMonth">Last Month</option>
-                                            <option value="last3Months">Last 3 Months</option>
-                                        </select>
+                                        <span className="font-bold">{currentMonthRange}</span>
                                     </div>
 
-                                    <div className="flex items-center gap-2 glass-pill-dark px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer shadow-2xs">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigateToSection('company-master')}
+                                        className="flex items-center gap-2 glass-pill-dark px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer shadow-2xs hover:opacity-90"
+                                    >
                                         <Building2 className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
                                         <span className="font-bold">All Companies ({totalCompanies})</span>
-                                        <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
-                                    </div>
+                                    </button>
 
-                                    <div className="flex items-center gap-2 glass-pill-dark px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer shadow-2xs">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigateToSection('company-master')}
+                                        className="flex items-center gap-2 glass-pill-dark px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer shadow-2xs hover:opacity-90"
+                                    >
                                         <MapPin className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
                                         <span className="font-bold">All Branches ({totalBranches})</span>
-                                        <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
-                                    </div>
-
-                                    <div className="hidden sm:flex items-center gap-2 glass-pill-dark px-3.5 py-2 rounded-xl text-xs font-semibold shadow-2xs">
-                                        <Clock className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
-                                        <span className="font-bold">01 Oct 2026 - 17 Oct 2026</span>
-                                    </div>
+                                    </button>
                                 </div>
 
                                 <button
@@ -635,10 +661,13 @@ const AdminDashboard = () => {
                                 </button>
                             </div>
 
-                            {/* Row 1 Metrics - 4 Large SaaS Platform Stat Cards with Filled Sparklines */}
+                            {/* Row 1 Metrics - 4 Real SaaS KPI Cards */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                 {/* 1. Total Companies */}
-                                <div className="glass-panel-dark kpi-card-purple p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5">
+                                <div
+                                    onClick={() => navigateToSection('company-master')}
+                                    className="glass-panel-dark kpi-card-purple p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
+                                >
                                     <div className="flex items-start justify-between z-10">
                                         <div>
                                             <span className="text-[11px] font-black tracking-wider text-slate-500 dark:text-slate-400 block">Total Companies</span>
@@ -647,16 +676,15 @@ const AdminDashboard = () => {
                                             </h3>
                                             <div className="flex items-center gap-1.5 mt-1.5">
                                                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-purple-500/15 text-purple-700 dark:text-purple-400 border border-purple-500/25 flex items-center gap-0.5">
-                                                    <ArrowUpRight className="w-3 h-3" /> +3 this month
+                                                    <ArrowUpRight className="w-3 h-3" /> +{newCompaniesThisMonth} this month
                                                 </span>
-                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{activeCompanies} Active • {trialCompanies} Trial</span>
+                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{activeCompanies} Paid • {trialCompanies} Trial</span>
                                             </div>
                                         </div>
                                         <div className="w-11 h-11 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-lg shadow-purple-500/30 shrink-0">
                                             <Building2 className="w-5 h-5 text-white" />
                                         </div>
                                     </div>
-                                    {/* Purple Sparkline Wave */}
                                     <div className="w-full h-14 mt-2 -mb-1">
                                         <svg className="w-full h-full text-purple-500" viewBox="0 0 120 28" preserveAspectRatio="none">
                                             <defs>
@@ -673,7 +701,10 @@ const AdminDashboard = () => {
                                 </div>
 
                                 {/* 2. Total Branches */}
-                                <div className="glass-panel-dark kpi-card-emerald p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5">
+                                <div
+                                    onClick={() => navigateToSection('company-master')}
+                                    className="glass-panel-dark kpi-card-emerald p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
+                                >
                                     <div className="flex items-start justify-between z-10">
                                         <div>
                                             <span className="text-[11px] font-black tracking-wider text-slate-500 dark:text-slate-400 block">Total Branches</span>
@@ -682,16 +713,15 @@ const AdminDashboard = () => {
                                             </h3>
                                             <div className="flex items-center gap-1.5 mt-1.5">
                                                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 flex items-center gap-0.5">
-                                                    <ArrowUpRight className="w-3 h-3" /> +8.4%
+                                                    <ArrowUpRight className="w-3 h-3" /> +{newBranchesThisMonth} this month
                                                 </span>
-                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Across all companies</span>
+                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Across {totalCompanies} compan{totalCompanies === 1 ? 'y' : 'ies'}</span>
                                             </div>
                                         </div>
                                         <div className="w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 shrink-0">
                                             <MapPin className="w-5 h-5 text-white" />
                                         </div>
                                     </div>
-                                    {/* Emerald Sparkline Wave */}
                                     <div className="w-full h-14 mt-2 -mb-1">
                                         <svg className="w-full h-full text-emerald-500" viewBox="0 0 120 28" preserveAspectRatio="none">
                                             <defs>
@@ -708,7 +738,10 @@ const AdminDashboard = () => {
                                 </div>
 
                                 {/* 3. Total Users */}
-                                <div className="glass-panel-dark kpi-card-amber p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5">
+                                <div
+                                    onClick={() => navigateToSection('user-master')}
+                                    className="glass-panel-dark kpi-card-amber p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
+                                >
                                     <div className="flex items-start justify-between z-10">
                                         <div>
                                             <span className="text-[11px] font-black tracking-wider text-slate-500 dark:text-slate-400 block">Total Users</span>
@@ -717,16 +750,15 @@ const AdminDashboard = () => {
                                             </h3>
                                             <div className="flex items-center gap-1.5 mt-1.5">
                                                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-orange-500/15 text-orange-700 dark:text-amber-400 border border-orange-500/25 flex items-center gap-0.5">
-                                                    <ArrowUpRight className="w-3 h-3" /> +16.2%
+                                                    {totalStaffUsers} Staff
                                                 </span>
-                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Company & staff accounts</span>
+                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{totalMembers} Members</span>
                                             </div>
                                         </div>
                                         <div className="w-11 h-11 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 shrink-0">
                                             <Users className="w-5 h-5 text-white" />
                                         </div>
                                     </div>
-                                    {/* Orange Sparkline Wave */}
                                     <div className="w-full h-14 mt-2 -mb-1">
                                         <svg className="w-full h-full text-orange-500" viewBox="0 0 120 28" preserveAspectRatio="none">
                                             <defs>
@@ -743,7 +775,10 @@ const AdminDashboard = () => {
                                 </div>
 
                                 {/* 4. Active Subscriptions */}
-                                <div className="glass-panel-dark kpi-card-cyan p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5">
+                                <div
+                                    onClick={() => navigateToSection('subscriptions')}
+                                    className="glass-panel-dark kpi-card-cyan p-5 flex flex-col justify-between relative overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
+                                >
                                     <div className="flex items-start justify-between z-10">
                                         <div>
                                             <span className="text-[11px] font-black tracking-wider text-slate-500 dark:text-slate-400 block">Active Subscriptions</span>
@@ -752,16 +787,17 @@ const AdminDashboard = () => {
                                             </h3>
                                             <div className="flex items-center gap-1.5 mt-1.5">
                                                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border border-cyan-500/25 flex items-center gap-0.5">
-                                                    <ArrowUpRight className="w-3 h-3" /> 94% retention
+                                                    {retentionPct}% active
                                                 </span>
-                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{paidSubscriptions} Paid • {trialSubscriptions} Trial</span>
+                                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                                    {paidSubscriptions} Paid • {trialSubscriptions} Trial{graceCompanies + expiredCompanies > 0 ? ` • ${graceCompanies + expiredCompanies} Grace/Exp` : ''}
+                                                </span>
                                             </div>
                                         </div>
                                         <div className="w-11 h-11 rounded-full bg-cyan-500 text-white flex items-center justify-center shadow-lg shadow-cyan-500/30 shrink-0">
                                             <ShieldCheck className="w-5 h-5 text-white" />
                                         </div>
                                     </div>
-                                    {/* Cyan Sparkline Wave */}
                                     <div className="w-full h-14 mt-2 -mb-1">
                                         <svg className="w-full h-full text-cyan-500" viewBox="0 0 120 28" preserveAspectRatio="none">
                                             <defs>
@@ -778,10 +814,13 @@ const AdminDashboard = () => {
                                 </div>
                             </div>
 
-                            {/* Row 2 Metrics - 4 Operational Platform Status Cards */}
+                            {/* Row 2 Metrics - 4 Real Platform Operational Cards */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                 {/* 5. Monthly Recurring Revenue (MRR) */}
-                                <div className="kpi-subtle-emerald p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md">
+                                <div
+                                    onClick={() => navigateToSection('revenue')}
+                                    className="kpi-subtle-emerald p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md"
+                                >
                                     <div className="flex items-center justify-between">
                                         <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 tracking-wider">Monthly Recurring Revenue</span>
                                         <div className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/25">
@@ -790,20 +829,27 @@ const AdminDashboard = () => {
                                     </div>
                                     <div className="mt-2.5">
                                         <h4 className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                                            ₹{Number(mrr).toLocaleString('en-IN')}
+                                            ₹{Number(mrr).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                                         </h4>
                                         <div className="flex items-center justify-between mt-1">
-                                            <span className="text-[10px] font-bold text-emerald-600/90 dark:text-emerald-400/90">+14.2% MoM growth</span>
-                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">ARR: ₹{Number(mrr * 12).toLocaleString('en-IN')}</span>
+                                            <span className="text-[10px] font-bold text-emerald-600/90 dark:text-emerald-400/90">
+                                                {revenueGrowthPct >= 0 ? `+${revenueGrowthPct}%` : `${revenueGrowthPct}%`} MoM earnings
+                                            </span>
+                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                                ARR: ₹{Number(arr).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                                            </span>
                                         </div>
                                         <div className="h-1.5 w-full bg-emerald-100 dark:bg-emerald-950/40 rounded-full overflow-hidden mt-2">
-                                            <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full" style={{ width: '88%' }} />
+                                            <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full" style={{ width: `${Math.min(100, retentionPct)}%` }} />
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* 6. Upcoming Renewals */}
-                                <div className="kpi-subtle-amber p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md">
+                                <div
+                                    onClick={() => navigateToSection('subscriptions')}
+                                    className="kpi-subtle-amber p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md"
+                                >
                                     <div className="flex items-center justify-between">
                                         <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 tracking-wider">Upcoming Renewals</span>
                                         <div className="w-9 h-9 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-500/25">
@@ -812,42 +858,59 @@ const AdminDashboard = () => {
                                     </div>
                                     <div className="mt-2.5">
                                         <h4 className="text-2xl font-black text-orange-600 dark:text-amber-400">
-                                            {upcomingRenewalsCount} Subscriptions
+                                            {upcomingRenewalsCount} Subscription{upcomingRenewalsCount === 1 ? '' : 's'}
                                         </h4>
                                         <div className="flex items-center justify-between mt-1">
-                                            <span className="text-[10px] font-bold text-orange-600/90 dark:text-amber-400/90">Expiring in next 14 days</span>
-                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-amber-400 border border-orange-500/20">Auto-Renew: 82%</span>
+                                            <span className="text-[10px] font-bold text-orange-600/90 dark:text-amber-400/90">
+                                                Expiring in 30d ({expiring7Days} in 7d)
+                                            </span>
+                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-amber-400 border border-orange-500/20">
+                                                Auto-Renew: {autoRenewPct}%
+                                            </span>
                                         </div>
                                         <div className="h-1.5 w-full bg-orange-100 dark:bg-orange-950/40 rounded-full overflow-hidden mt-2">
-                                            <div className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" style={{ width: '64%' }} />
+                                            <div
+                                                className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"
+                                                style={{ width: `${totalCompanies > 0 ? Math.min(100, Math.round((upcomingRenewalsCount / totalCompanies) * 100)) : 0}%` }}
+                                            />
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* 7. AI Usage */}
-                                <div className="kpi-subtle-purple p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md">
+                                {/* 7. Platform Earnings */}
+                                <div
+                                    onClick={() => navigateToSection('revenue')}
+                                    className="kpi-subtle-purple p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md"
+                                >
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 tracking-wider">AI Usage & Cost</span>
+                                        <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 tracking-wider">Platform Earnings</span>
                                         <div className="w-9 h-9 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-md shadow-purple-500/25">
-                                            <Sparkles className="w-4 h-4 text-white" />
+                                            <DollarSign className="w-4 h-4 text-white" />
                                         </div>
                                     </div>
                                     <div className="mt-2.5">
                                         <h4 className="text-2xl font-black text-purple-600 dark:text-purple-400">
-                                            142.8k Requests
+                                            ₹{Number(totalPlatformRevenue).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                                         </h4>
                                         <div className="flex items-center justify-between mt-1">
-                                            <span className="text-[10px] font-bold text-purple-600/90 dark:text-purple-400/90">₹4,820 estimated cost</span>
-                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">99.6% Success</span>
+                                            <span className="text-[10px] font-bold text-purple-600/90 dark:text-purple-400/90">
+                                                This mo: ₹{Number(thisMonthRevenue).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                            </span>
+                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                                                Dues: ₹{Number(pendingDues).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                                            </span>
                                         </div>
                                         <div className="h-1.5 w-full bg-purple-100 dark:bg-purple-950/40 rounded-full overflow-hidden mt-2">
-                                            <div className="h-full bg-gradient-to-r from-purple-500 to-indigo-400 rounded-full" style={{ width: '92%' }} />
+                                            <div className="h-full bg-gradient-to-r from-purple-500 to-indigo-400 rounded-full" style={{ width: totalPlatformRevenue > 0 ? '100%' : '0%' }} />
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* 8. Platform Health */}
-                                <div className="kpi-subtle-cyan p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md">
+                                <div
+                                    onClick={() => navigateToSection('admin-plans')}
+                                    className="kpi-subtle-cyan p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:shadow-md"
+                                >
                                     <div className="flex items-center justify-between">
                                         <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 tracking-wider">Platform Health</span>
                                         <div className="w-9 h-9 rounded-full bg-cyan-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/25">
@@ -856,20 +919,24 @@ const AdminDashboard = () => {
                                     </div>
                                     <div className="mt-2.5">
                                         <h4 className="text-2xl font-black text-cyan-600 dark:text-cyan-400">
-                                            99.98% Healthy
+                                            {platformHealth.dbConnected ? 'DB Connected' : platformHealth.status}
                                         </h4>
                                         <div className="flex items-center justify-between mt-1">
-                                            <span className="text-[10px] font-bold text-cyan-600/90 dark:text-cyan-400/90">API: 38ms • DB Connected</span>
-                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">Webhooks 100%</span>
+                                            <span className="text-[10px] font-bold text-cyan-600/90 dark:text-cyan-400/90">
+                                                Query: {platformHealth.dbLatencyMs || 0}ms • {platformHealth.activePlansCount || 0} Plans
+                                            </span>
+                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                                                {unpaidInvoicesCount} Unpaid Inv.
+                                            </span>
                                         </div>
                                         <div className="h-1.5 w-full bg-cyan-100 dark:bg-cyan-950/40 rounded-full overflow-hidden mt-2">
-                                            <div className="h-full bg-gradient-to-r from-cyan-500 to-blue-400 rounded-full" style={{ width: '100%' }} />
+                                            <div className="h-full bg-gradient-to-r from-cyan-500 to-blue-400 rounded-full" style={{ width: platformHealth.dbConnected ? '100%' : '20%' }} />
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Row 3 - Charts 1 & 2: Company Growth and Subscription Revenue */}
+                            {/* Row 3 - Charts 1 & 2: Real Company Growth and Subscription Revenue */}
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                                 {/* Chart 1: Company Growth */}
                                 <div className="lg:col-span-6 glass-panel-dark p-5.5 rounded-2xl border border-slate-200/80 dark:border-white/10 hover:border-purple-500/30 transition-all shadow-sm">
@@ -878,7 +945,7 @@ const AdminDashboard = () => {
                                             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
                                                 Company Growth Trajectory
                                             </h3>
-                                            <p className="text-[10px] font-bold text-slate-400">New companies & branch activations over time</p>
+                                            <p className="text-[10px] font-bold text-slate-400">Cumulative companies & active branches across last 6 months</p>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <div className="flex items-center gap-3 text-[11px] font-bold">
@@ -892,7 +959,7 @@ const AdminDashboard = () => {
                                                 </div>
                                             </div>
                                             <span className="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-400 text-[10px] font-bold border border-purple-500/25">
-                                                +{totalCompanies} Brands
+                                                {totalCompanies} Brands
                                             </span>
                                         </div>
                                     </div>
@@ -913,7 +980,7 @@ const AdminDashboard = () => {
                                                 </defs>
                                                 <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#ffffff0a" : "#e2e8f0"} vertical={false} />
                                                 <XAxis dataKey="month" stroke="#64748b" tickLine={false} fontSize={10} />
-                                                <YAxis stroke="#64748b" tickLine={false} fontSize={10} axisLine={false} />
+                                                <YAxis allowDecimals={false} stroke="#64748b" tickLine={false} fontSize={10} axisLine={false} />
                                                 <Tooltip
                                                     contentStyle={{
                                                         background: isDark ? 'rgba(15, 17, 23, 0.95)' : '#ffffff',
@@ -927,7 +994,7 @@ const AdminDashboard = () => {
                                                 <Area
                                                     type="monotone"
                                                     dataKey="companies"
-                                                    name="New Companies"
+                                                    name="Companies"
                                                     stroke="#8b5cf6"
                                                     strokeWidth={2.5}
                                                     dot={{ r: 3.5, fill: '#8b5cf6', strokeWidth: 1.5, stroke: '#fff' }}
@@ -936,7 +1003,7 @@ const AdminDashboard = () => {
                                                 <Area
                                                     type="monotone"
                                                     dataKey="branches"
-                                                    name="Branch Activations"
+                                                    name="Branches"
                                                     stroke="#10b981"
                                                     strokeWidth={2}
                                                     dot={{ r: 3, fill: '#10b981', strokeWidth: 1, stroke: '#fff' }}
@@ -952,23 +1019,23 @@ const AdminDashboard = () => {
                                     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                                         <div>
                                             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
-                                                Subscription Revenue & Collections
+                                                Subscription Billed vs Collections
                                             </h3>
-                                            <p className="text-[10px] font-bold text-slate-400">MRR trend and subscription collections over time</p>
+                                            <p className="text-[10px] font-bold text-slate-400">Real invoiced SaaS amounts and collected ledger payments</p>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <div className="flex items-center gap-3 text-[11px] font-bold">
                                                 <div className="flex items-center gap-1.5 text-orange-600 dark:text-amber-400">
                                                     <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-xs"></span>
-                                                    MRR (₹)
+                                                    Billed (₹)
                                                 </div>
                                                 <div className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400">
                                                     <span className="w-2.5 h-2.5 rounded-full bg-cyan-500 shadow-xs"></span>
-                                                    Collections
+                                                    Collections (₹)
                                                 </div>
                                             </div>
                                             <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/25">
-                                                ₹{Number(mrr).toLocaleString('en-IN')}/mo
+                                                ₹{Number(mrr).toLocaleString('en-IN', { maximumFractionDigits: 2 })}/mo MRR
                                             </span>
                                         </div>
                                     </div>
@@ -989,7 +1056,7 @@ const AdminDashboard = () => {
                                                 </defs>
                                                 <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#ffffff0a" : "#e2e8f0"} vertical={false} />
                                                 <XAxis dataKey="month" stroke="#64748b" tickLine={false} fontSize={10} />
-                                                <YAxis stroke="#64748b" tickLine={false} fontSize={10} axisLine={false} tickFormatter={(v) => `₹${v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v}`} />
+                                                <YAxis stroke="#64748b" tickLine={false} fontSize={10} axisLine={false} tickFormatter={(v) => `₹${v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v}`} />
                                                 <Tooltip
                                                     contentStyle={{
                                                         background: isDark ? 'rgba(15, 17, 23, 0.95)' : '#ffffff',
@@ -1003,8 +1070,8 @@ const AdminDashboard = () => {
                                                 />
                                                 <Area
                                                     type="monotone"
-                                                    dataKey="mrr"
-                                                    name="MRR (₹)"
+                                                    dataKey="billed"
+                                                    name="Billed (₹)"
                                                     stroke="#f59e0b"
                                                     strokeWidth={2.5}
                                                     dot={{ r: 3.5, fill: '#f59e0b', strokeWidth: 1.5, stroke: '#fff' }}
@@ -1025,7 +1092,7 @@ const AdminDashboard = () => {
                                 </div>
                             </div>
 
-                            {/* Row 4 - Charts 3 & 4: Subscription Plan Distribution and AI Usage & Cost */}
+                            {/* Row 4 - Charts 3 & 4: Real Subscription Plan Distribution & Company Portfolio */}
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                                 {/* Chart 3: Subscription Plan Distribution */}
                                 <div className="lg:col-span-5 glass-panel-dark p-5.5 rounded-2xl border border-slate-200/80 dark:border-white/10 hover:border-purple-500/30 transition-all shadow-sm flex flex-col justify-between">
@@ -1034,121 +1101,129 @@ const AdminDashboard = () => {
                                             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
                                                 Subscription Plan Distribution
                                             </h3>
-                                            <p className="text-[10px] font-semibold text-slate-400">Starter, Growth, Pro and Enterprise tiers</p>
+                                            <p className="text-[10px] font-semibold text-slate-400">Live distribution across active SaaS plans</p>
                                         </div>
                                         <span className="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-400 text-[10px] font-bold border border-purple-500/25">
-                                            {totalCompanies} Subscribed
+                                            {totalCompanies} Companies
                                         </span>
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-3 my-auto">
-                                        {/* Donut Chart */}
-                                        <div className="h-[185px] w-[50%] relative flex items-center justify-center shrink-0">
-                                            <ResponsiveContainer width="100%" height="100%">
-                                                <PieChart>
-                                                    <Pie
-                                                        data={subscriptionPlanData}
-                                                        innerRadius={50}
-                                                        outerRadius={74}
-                                                        paddingAngle={4}
-                                                        dataKey="pct"
-                                                        stroke="none"
-                                                    >
-                                                        {subscriptionPlanData.map((entry, index) => (
-                                                            <Cell key={`cell-${index}`} fill={entry.color} />
-                                                        ))}
-                                                    </Pie>
-                                                    <Tooltip
-                                                        contentStyle={{
-                                                            background: isDark ? 'rgba(15, 17, 23, 0.95)' : '#ffffff',
-                                                            borderRadius: '12px',
-                                                            fontSize: '11px',
-                                                            boxShadow: isDark ? '0 10px 25px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.08)',
-                                                            border: isDark ? '1px solid rgba(255, 196, 78, 0.3)' : '1px solid rgba(226, 232, 240, 0.9)',
-                                                            color: isDark ? '#fff' : '#0f172a'
-                                                        }}
-                                                        formatter={(value, name) => [`${value}% (${subscriptionPlanData.find(p => p.name === name)?.companies || 0} Gyms)`, name]}
-                                                    />
-                                                </PieChart>
-                                            </ResponsiveContainer>
-                                            {/* Center label */}
-                                            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                                <span className="text-xl font-black text-slate-900 dark:text-white leading-tight">100%</span>
-                                                <span className="text-[9px] font-bold text-slate-400 tracking-wider">Active</span>
+                                    {subscriptionPlanData.length > 0 ? (
+                                        <div className="flex items-center justify-between gap-3 my-auto">
+                                            <div className="h-[185px] w-[50%] relative flex items-center justify-center shrink-0">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <PieChart>
+                                                        <Pie
+                                                            data={subscriptionPlanData}
+                                                            innerRadius={50}
+                                                            outerRadius={74}
+                                                            paddingAngle={4}
+                                                            dataKey="companies"
+                                                            nameKey="name"
+                                                            stroke="none"
+                                                        >
+                                                            {subscriptionPlanData.map((entry, index) => (
+                                                                <Cell key={`cell-${index}`} fill={entry.color} />
+                                                            ))}
+                                                        </Pie>
+                                                        <Tooltip
+                                                            contentStyle={{
+                                                                background: isDark ? 'rgba(15, 17, 23, 0.95)' : '#ffffff',
+                                                                borderRadius: '12px',
+                                                                fontSize: '11px',
+                                                                boxShadow: isDark ? '0 10px 25px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.08)',
+                                                                border: isDark ? '1px solid rgba(255, 196, 78, 0.3)' : '1px solid rgba(226, 232, 240, 0.9)',
+                                                                color: isDark ? '#fff' : '#0f172a'
+                                                            }}
+                                                            formatter={(value, name) => [`${value} Companies (${subscriptionPlanData.find(p => p.name === name)?.pct || 0}%)`, name]}
+                                                        />
+                                                    </PieChart>
+                                                </ResponsiveContainer>
+                                                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                                    <span className="text-xl font-black text-slate-900 dark:text-white leading-tight">{totalCompanies}</span>
+                                                    <span className="text-[9px] font-bold text-slate-400 tracking-wider">Companies</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex-1 space-y-2.5 pl-2">
+                                                {subscriptionPlanData.map((plan, idx) => (
+                                                    <div key={idx} className="space-y-1">
+                                                        <div className="flex items-center justify-between text-xs">
+                                                            <div className="flex items-center gap-2 min-w-0">
+                                                                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: plan.color }}></span>
+                                                                <span className="font-semibold text-slate-700 dark:text-slate-300 text-[11px] truncate">{plan.name}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 shrink-0 ml-1">
+                                                                <span className="text-[10px] text-slate-400">{plan.price}</span>
+                                                                <span className="font-black text-slate-900 dark:text-white text-xs">{plan.pct}%</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="h-1.5 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                                                            <div
+                                                                className="h-full rounded-full transition-all duration-500"
+                                                                style={{ width: `${plan.pct}%`, backgroundColor: plan.color }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </div>
-
-                                        {/* Plan Legend Stack */}
-                                        <div className="flex-1 space-y-2.5 pl-2">
-                                            {subscriptionPlanData.map((plan, idx) => (
-                                                <div key={idx} className="space-y-1">
-                                                    <div className="flex items-center justify-between text-xs">
-                                                        <div className="flex items-center gap-2 min-w-0">
-                                                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: plan.color }}></span>
-                                                            <span className="font-semibold text-slate-700 dark:text-slate-300 text-[11px] truncate">{plan.name}</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                                                            <span className="text-[10px] text-slate-400">{plan.price}</span>
-                                                            <span className="font-black text-slate-900 dark:text-white text-xs">{plan.pct}%</span>
-                                                        </div>
-                                                    </div>
-                                                    <div className="h-1.5 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                                                        <div
-                                                            className="h-full rounded-full transition-all duration-500"
-                                                            style={{ width: `${plan.pct}%`, backgroundColor: plan.color }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            ))}
+                                    ) : (
+                                        <div className="py-12 text-center text-xs font-medium text-slate-400">
+                                            No subscription plans configured yet.
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
 
-                                {/* Chart 4: AI Usage & Cost */}
+                                {/* Chart 4: Real Company Subscriptions & Revenue Breakdown */}
                                 <div className="lg:col-span-7 glass-panel-dark p-5.5 rounded-2xl border border-slate-200/80 dark:border-white/10 hover:border-purple-500/30 transition-all shadow-sm flex flex-col justify-between">
                                     <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                                         <div>
                                             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
-                                                AI Usage & Compute Cost
+                                                Company Subscriptions & Revenue
                                             </h3>
-                                            <p className="text-[10px] font-bold text-slate-400">Requests, failures and cost by AI feature or provider</p>
+                                            <p className="text-[10px] font-bold text-slate-400">Active plans, branches, members and platform earnings per company</p>
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-400 text-[10px] font-black border border-purple-500/25">
-                                                142.8k Total Requests
-                                            </span>
-                                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-black border border-emerald-500/25">
-                                                ₹4,820 Total Cost
-                                            </span>
-                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => navigateToSection('subscriptions')}
+                                            className="px-2.5 py-1 rounded-full bg-purple-500/15 hover:bg-purple-500/25 text-purple-600 dark:text-purple-400 text-[10px] font-black border border-purple-500/25 transition-colors cursor-pointer"
+                                        >
+                                            Manage Subscriptions
+                                        </button>
                                     </div>
 
-                                    {/* Feature Usage List */}
-                                    <div className="space-y-3 my-auto">
-                                        {aiFeatureUsageData.map((item, idx) => (
-                                            <div key={idx} className="space-y-1.5 p-2.5 rounded-xl bg-slate-50/70 dark:bg-white/5 border border-slate-100 dark:border-white/5 hover:border-purple-500/30 transition-all">
-                                                <div className="flex items-center justify-between text-xs font-bold">
+                                    {companyHighlights.length > 0 ? (
+                                        <div className="space-y-2.5 my-auto">
+                                            {companyHighlights.map((comp) => (
+                                                <div key={comp.id} className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-white/5 border border-slate-100 dark:border-white/5 hover:border-purple-500/30 transition-all flex flex-wrap items-center justify-between gap-2">
                                                     <div className="flex items-center gap-2.5 min-w-0">
-                                                        <div className="w-6 h-6 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center text-[10px] font-black shrink-0 shadow-xs">
-                                                            AI
+                                                        <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center text-[11px] font-black shrink-0 shadow-xs">
+                                                            {(comp.name || 'C')[0].toUpperCase()}
                                                         </div>
-                                                        <span className="text-slate-900 dark:text-white truncate font-bold text-xs">{item.feature}</span>
+                                                        <div className="min-w-0">
+                                                            <span className="text-slate-900 dark:text-white truncate font-bold text-xs block">{comp.name}</span>
+                                                            <span className="text-[10px] text-slate-400 font-semibold">
+                                                                {comp.planName} • {comp.branchesCount} Branch • {comp.membersCount} Members • {comp.staffCount} Staff
+                                                            </span>
+                                                        </div>
                                                     </div>
-                                                    <div className="flex items-center gap-3 shrink-0">
-                                                        <span className="text-purple-600 dark:text-purple-400 font-black">{item.requests} reqs</span>
-                                                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">{item.cost}</span>
-                                                        <span className="text-[10px] text-slate-400 font-semibold">{item.rate}</span>
+                                                    <div className="flex items-center gap-2.5 shrink-0">
+                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize">
+                                                            {comp.subscriptionStatus || 'active'}
+                                                        </span>
+                                                        <span className="text-xs font-black text-slate-900 dark:text-white">
+                                                            ₹{Number(comp.totalPaid || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                                        </span>
                                                     </div>
                                                 </div>
-                                                <div className="h-2 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                                                    <div
-                                                        className="h-full rounded-full bg-gradient-to-r from-purple-600 via-indigo-500 to-cyan-400 transition-all duration-500"
-                                                        style={{ width: item.width }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="py-12 text-center text-xs font-medium text-slate-400">
+                                            No partner companies registered yet.
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -1298,45 +1373,10 @@ const AdminDashboard = () => {
                         </div>
                     )}
 
-                    {/* Revenue Analytics */}
+                    {/* Platform Revenue & Invoices Dashboard */}
                     {activeSection === 'revenue' && (
-                        <div className="space-y-6 max-w-[1600px] mx-auto">
-                            <h2 className="text-2xl font-black text-white tracking-tight">Global Revenue Analytics</h2>
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                <div className="glass-panel-dark p-6">
-                                    <h3 className="font-extrabold text-base text-white mb-4">Revenue by Gym Type</h3>
-                                    <div className="h-[280px]">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <PieChart>
-                                                <Pie data={stats.gymTypeData} cx="50%" cy="50%" outerRadius={90} dataKey="value" label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}>
-                                                    {stats.gymTypeData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
-                                                </Pie>
-                                                <Tooltip contentStyle={{ background: '#12141a', borderColor: '#f59e0b', borderRadius: '12px', color: '#fff' }} />
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                </div>
-
-                                <div className="glass-panel-dark p-6">
-                                    <h3 className="font-extrabold text-base text-white mb-4">Top Performing Gyms</h3>
-                                    <div className="space-y-3 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
-                                        {stats.topGyms.map((gym, idx) => (
-                                            <div key={idx} className="p-3.5 rounded-2xl bg-white/5 border border-white/5 hover:border-amber-500/30 transition-all flex items-center justify-between">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm text-slate-950 ${idx === 0 ? 'bg-amber-400 glow-gold' : idx === 1 ? 'bg-slate-300' : 'bg-amber-600 text-white'}`}>{idx + 1}</div>
-                                                    <div>
-                                                        <span className="font-bold text-white block">{gym.name}</span>
-                                                        <span className={`text-[11px] font-bold flex items-center gap-1 ${gym.trend === 'up' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                                            {gym.trend === 'up' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}{gym.growth}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <span className="font-black text-emerald-400">₹{Number(gym.revenue).toLocaleString('en-IN')}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
+                        <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <PlatformRevenuePage />
                         </div>
                     )}
 
@@ -1485,7 +1525,7 @@ const AdminDashboard = () => {
                                                     {a.targetType || 'General'}
                                                 </span>
                                                 <span className="text-slate-400 flex items-center gap-1">
-                                                    <Eye className="w-3.5 h-3.5 text-amber-400" /> {Math.floor(Math.random() * 800) + 120} views
+                                                    <Eye className="w-3.5 h-3.5 text-amber-400" /> Target: {a.targetType || 'ALL'}
                                                 </span>
                                             </div>
                                         </div>
@@ -1499,86 +1539,17 @@ const AdminDashboard = () => {
                         </div>
                     )}
 
-                    {/* Admin Plans Management */}
+                    {/* Admin SaaS Plans Master */}
                     {activeSection === 'admin-plans' && (
-                        <div className="space-y-6 max-w-[1600px] mx-auto">
-                            <div className="flex justify-between items-center">
-                                <div>
-                                    <h2 className="text-2xl font-black text-white tracking-tight">Partner Subscription Plans</h2>
-                                    <p className="text-xs text-slate-400 mt-0.5">SaaS tier plans assigned to partner gyms</p>
-                                </div>
-                                <button 
-                                    onClick={() => {
-                                        setSelectedPlan(null);
-                                        setPlanFormData({ name: '', description: '', price: '', duration: '', features: '' });
-                                        setIsPlanModalOpen(true);
-                                    }}
-                                    className="gold-gradient-btn px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 shadow-lg cursor-pointer"
-                                >
-                                    <Zap className="w-4 h-4 text-slate-950 font-black" /> Create New Plan
-                                </button>
-                            </div>
+                        <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <AdminPlansPage />
+                        </div>
+                    )}
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {adminPlans.map((plan) => (
-                                    <div key={plan.id} className="glass-panel-dark p-6 relative overflow-hidden group hover:border-amber-400/60 transition-all flex flex-col justify-between">
-                                        <div>
-                                            <div className="flex justify-between items-start mb-4">
-                                                <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center text-lg font-black shadow-lg glow-amber">
-                                                    <Coins className="w-6 h-6" />
-                                                </div>
-                                                <div className="text-right">
-                                                    <p className="text-2xl font-black text-emerald-400">₹{plan.price}</p>
-                                                    <p className="text-[10px] font-bold text-slate-400 tracking-widest">{plan.duration} Days</p>
-                                                </div>
-                                            </div>
-                                            <h3 className="text-lg font-black text-white mb-1.5">{plan.name}</h3>
-                                            <p className="text-slate-400 text-xs mb-4 line-clamp-2">{plan.description}</p>
-                                        </div>
-                                        
-                                        <div className="flex gap-2 pt-3 border-t border-white/5">
-                                            <button 
-                                                onClick={() => {
-                                                    setSelectedPlan(plan);
-                                                    setPlanFormData({
-                                                        name: plan.name,
-                                                        description: plan.description,
-                                                        price: plan.price,
-                                                        duration: plan.duration,
-                                                        features: (plan.features || []).join('\n')
-                                                    });
-                                                    setIsPlanModalOpen(true);
-                                                }}
-                                                className="flex-1 py-2 glass-pill-dark text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
-                                            >
-                                                Edit Plan
-                                            </button>
-                                            <button 
-                                                onClick={async () => {
-                                                    if(window.confirm('Delete this plan?')) {
-                                                        try {
-                                                            await api.delete(`/admin-plans/delete/${plan.id}`);
-                                                            setAdminPlans(prev => prev.filter(p => p.id !== plan.id));
-                                                            showAlert({ title: 'Plan Deleted', message: 'The subscription plan has been removed.', type: 'success' });
-                                                        } catch(err) {
-                                                            showAlert({ title: 'Error', message: err.message, type: 'error' });
-                                                        }
-                                                    }
-                                                }}
-                                                className="p-2 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 rounded-xl transition-all border border-rose-500/20 cursor-pointer"
-                                            >
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                                {adminPlans.length === 0 && (
-                                    <div className="col-span-full py-16 glass-panel-dark text-center">
-                                        <Coins className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-                                        <p className="text-slate-400 font-bold text-xs italic">No subscription plans created yet</p>
-                                    </div>
-                                )}
-                            </div>
+                    {/* Client Company Subscriptions & Expiry Tracker */}
+                    {activeSection === 'subscriptions' && (
+                        <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <SubscriptionsPage />
                         </div>
                     )}
 
@@ -1771,6 +1742,27 @@ const AdminDashboard = () => {
                                     navigateToSection(sec);
                                 }}
                             />
+                        </div>
+                    )}
+
+                    {/* API Provider Master Page */}
+                    {activeSection === 'api-providers' && (
+                        <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <ApiProviderPage />
+                        </div>
+                    )}
+
+                    {/* API Configuration Page */}
+                    {activeSection === 'api-configurations' && (
+                        <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <ApiConfigurationPage />
+                        </div>
+                    )}
+
+                    {/* API Account Page */}
+                    {activeSection === 'api-accounts' && (
+                        <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <ApiAccountPage />
                         </div>
                     )}
 

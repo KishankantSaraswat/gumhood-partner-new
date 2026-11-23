@@ -191,7 +191,7 @@ export const useClientRevenueLogic = ({ gym } = {}) => {
             const [revRes, memRes, plansRes] = await Promise.allSettled([
                 api.get(`/gymdb/dashboard/revenue/${resolvedGymId}`),
                 api.get(`/gymdb/dashboard/members/${resolvedGymId}`),
-                api.get('/gymdb/userPlans/gym')
+                api.get(`/gymdb/userPlans/gym?gymId=${resolvedGymId}`)
             ]);
 
             if (revRes.status === 'fulfilled' && revRes.value?.success) {
@@ -275,12 +275,12 @@ export const useClientRevenueLogic = ({ gym } = {}) => {
             return rawTransactions.map((t, idx) => ({
                 id: t.id || `TXN-${1000 + idx}`,
                 member: {
-                    name: t.userId?.name || t.userName || 'Member',
-                    email: t.userId?.email || t.userEmail || 'member@example.com',
-                    avatar: t.userId?.profile_picture || null
+                    name: t.user?.name || t.userId?.name || t.userName || 'Member',
+                    email: t.user?.email || t.userId?.email || t.userEmail || 'member@example.com',
+                    avatar: t.user?.profile_picture || t.userId?.profile_picture || null
                 },
-                planName: t.planId?.name || t.planName || 'Standard Membership',
-                amount: t.planId?.price || t.amount || 1500,
+                planName: t.plan?.name || t.metadata?.planName || t.planId?.name || t.planName || 'Standard Membership',
+                amount: t.amountDeducted || t.plan?.price || t.planId?.price || t.amount || 1500,
                 purchaseDate: t.purchaseDate || t.createdAt || new Date().toISOString(),
                 expiryDate: t.maxExpiryDate || t.expiryDate || new Date(Date.now() + 30 * 86400000).toISOString(),
                 paymentMethod: t.paymentMethod || (idx % 3 === 0 ? 'UPI' : idx % 3 === 1 ? 'Card' : 'Cash'),

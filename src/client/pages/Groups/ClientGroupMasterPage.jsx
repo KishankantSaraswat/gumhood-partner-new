@@ -143,7 +143,7 @@ export const ClientGroupMasterPage = ({ onNavigate }) => {
     ], [onNavigate]);
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5 w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 space-y-2.5 w-full">
             {/* Top Bar with PageTabs */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
                 <PageTabs
@@ -243,10 +243,10 @@ export const ClientGroupMasterPage = ({ onNavigate }) => {
 
             {/* TAB 2: ADD / EDIT GROUP FORM */}
             {activeTab === 'form' && (
-                <form onSubmit={handleSubmitForm} className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden" autoComplete="off">
+                <form onSubmit={handleSubmitForm} className="flex-1 min-h-0 flex flex-col" autoComplete="off">
                     {/* Main Form Fields Card */}
-                    <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs overflow-hidden">
-                        <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3.5 pr-1">
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-3 pr-0.5">
+                        <div className="bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {/* Group Name */}
                                 <div>
@@ -296,17 +296,14 @@ export const ClientGroupMasterPage = ({ onNavigate }) => {
                         </div>
                     </div>
 
-                    {/* Separate Bottom Action Footer (Matches Reference Image) */}
-                    <div className="shrink-0">
-                        <FormFooter
-                            onSubmit={handleSubmitForm}
-                            onCancel={handleCancelForm}
-                            isSubmitting={submitting}
-                            isEdit={Boolean(editingGroup)}
-                            saveLabel="Save"
-                            updateLabel="Update"
-                        />
-                    </div>
+                    <FormFooter
+                        onSubmit={handleSubmitForm}
+                        onCancel={handleCancelForm}
+                        isSubmitting={submitting}
+                        isEdit={Boolean(editingGroup)}
+                        saveLabel="Save"
+                        updateLabel="Update"
+                    />
                 </form>
             )}
 

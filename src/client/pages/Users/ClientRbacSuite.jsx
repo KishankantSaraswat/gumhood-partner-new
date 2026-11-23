@@ -1,21 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Shield, KeyRound, UserCheck } from 'lucide-react';
+import { Users, Shield, KeyRound, UserCheck, GitBranch } from 'lucide-react';
 import { AnimatedTabs } from '../../../common';
 import { ClientUserMasterPage } from './ClientUserMasterPage';
 import { ClientGroupMasterPage } from '../Groups/ClientGroupMasterPage';
 import { ClientGroupPermissionsPage } from '../Permissions/ClientGroupPermissionsPage';
 import { ClientUserPermissionsPage } from '../Permissions/ClientUserPermissionsPage';
+import { ClientBranchPermissionsPage } from '../Permissions/ClientBranchPermissionsPage';
 
 const RBAC_TABS = [
     { id: 'users', label: 'Staff Users', icon: Users },
     { id: 'groups', label: 'Roles & Groups', icon: Shield },
     { id: 'group-permissions', label: 'Group Permissions', icon: KeyRound },
-    { id: 'user-permissions', label: 'User Permissions', icon: UserCheck }
+    { id: 'user-permissions', label: 'User Permissions', icon: UserCheck },
+    { id: 'branch-permissions', label: 'Branch Permissions', icon: GitBranch }
 ];
 
-export const ClientRbacSuite = ({ initialTab = 'users', initialTargetId = null, onNavigate }) => {
+export const ClientRbacSuite = ({ initialTab = 'users', initialTargetId = null, initialBranchId = null, onNavigate }) => {
     const [currentTab, setCurrentTab] = useState(initialTab);
     const [targetId, setTargetId] = useState(initialTargetId);
+    const [targetBranchId, setTargetBranchId] = useState(initialBranchId);
 
     useEffect(() => {
         if (initialTab) {
@@ -26,13 +29,18 @@ export const ClientRbacSuite = ({ initialTab = 'users', initialTargetId = null, 
         if (initialTargetId) {
             setTargetId(initialTargetId);
         }
-    }, [initialTab, initialTargetId]);
+        if (initialBranchId) {
+            setTargetBranchId(initialBranchId);
+        }
+    }, [initialTab, initialTargetId, initialBranchId]);
 
     const handleInternalNavigate = (sec, params) => {
         if (params?.userId) setTargetId(params.userId);
         if (params?.groupId) setTargetId(params.groupId);
+        if (params?.branchId) setTargetBranchId(params.branchId);
 
-        const targetTab = sec === 'user-permissions' ? 'user-permissions' :
+        const targetTab = sec === 'branch-permissions' ? 'branch-permissions' :
+                          sec === 'user-permissions' ? 'user-permissions' :
                           sec === 'group-permissions' ? 'group-permissions' :
                           sec === 'user-groups' || sec === 'groups' ? 'groups' : 'users';
 
@@ -77,6 +85,10 @@ export const ClientRbacSuite = ({ initialTab = 'users', initialTargetId = null, 
 
                 {currentTab === 'user-permissions' && (
                     <ClientUserPermissionsPage initialUserId={targetId} />
+                )}
+
+                {currentTab === 'branch-permissions' && (
+                    <ClientBranchPermissionsPage initialUserId={targetId} initialBranchId={targetBranchId} />
                 )}
             </div>
         </div>

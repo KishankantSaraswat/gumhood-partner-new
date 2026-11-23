@@ -40,11 +40,24 @@ export const clientRbacService = {
      * 3a. List Company Users (Hierarchy Aware)
      * GET /api/v1/client-company/users
      */
-    getUsers: async (companyId = null, status = null) => {
+    getUsers: async (companyIdOrParams = null, status = null, branchId = null) => {
+        let companyId = companyIdOrParams;
+        let resolvedStatus = status;
+        let resolvedBranchId = branchId;
+
+        if (companyIdOrParams && typeof companyIdOrParams === 'object') {
+            companyId = companyIdOrParams.companyId ?? null;
+            resolvedStatus = companyIdOrParams.status ?? null;
+            resolvedBranchId = companyIdOrParams.branchId ?? null;
+        }
+
         const cId = companyId || getStoredCompanyId();
         const query = new URLSearchParams();
         if (cId) query.append('companyId', cId);
-        if (status !== null && status !== 'all') query.append('status', status);
+        if (resolvedStatus !== null && resolvedStatus !== 'all') query.append('status', resolvedStatus);
+        if (resolvedBranchId !== null && resolvedBranchId !== undefined && resolvedBranchId !== 'all' && resolvedBranchId !== 'ALL') {
+            query.append('branchId', resolvedBranchId);
+        }
         const qs = query.toString() ? `?${query.toString()}` : '';
 
         try {

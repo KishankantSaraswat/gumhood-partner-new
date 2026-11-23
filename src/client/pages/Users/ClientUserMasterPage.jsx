@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { RefreshCw, Eye, EyeOff, Edit2, Trash2, KeyRound, Shield } from 'lucide-react';
+import { RefreshCw, Eye, EyeOff, Edit2, Trash2, KeyRound, Shield, GitBranch } from 'lucide-react';
 import { 
     PageTabs, 
     FilterPanel, 
@@ -17,6 +17,7 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
         setActiveTab,
         users,
         groups,
+        branches,
         loading,
         submitting,
         filterUsername,
@@ -27,6 +28,8 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
         setFilterPhone,
         filterGroup,
         setFilterGroup,
+        filterBranch,
+        setFilterBranch,
         filterManager,
         setFilterManager,
         filterStatus,
@@ -50,6 +53,9 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
         handleEditClick,
         handleCancelForm,
         handleSubmitUserForm,
+        handleToggleBranchAssignment,
+        handleSetDefaultBranch,
+        handleChangeBranchRole,
         handleDeleteUser,
         handleConfirmDelete,
         handleResetFilters,
@@ -63,18 +69,28 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
             key: 'actions',
             title: 'Action',
             align: 'center',
-            width: '120px',
+            width: '145px',
             render: (row) => (
-                <div className="flex items-center justify-center gap-1.5">
+                <div className="flex items-center justify-center gap-1">
                     {onNavigate && (
-                        <button
-                            type="button"
-                            onClick={() => onNavigate('user-permissions', { userId: row.id })}
-                            className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-all cursor-pointer"
-                            title="Set User Permissions"
-                        >
-                            <KeyRound className="w-3.5 h-3.5" />
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('user-permissions', { userId: row.id })}
+                                className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-all cursor-pointer"
+                                title="Set Global User Permissions"
+                            >
+                                <KeyRound className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('branch-permissions', { userId: row.id })}
+                                className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-all cursor-pointer"
+                                title="Manage Branch Permissions"
+                            >
+                                <GitBranch className="w-3.5 h-3.5" />
+                            </button>
+                        </>
                     )}
                     <button
                         type="button"
@@ -160,6 +176,48 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
             }
         },
         {
+            key: 'assignedBranches',
+            title: 'Assigned Branches',
+            align: 'left',
+            render: (row) => {
+                const isOwner = Boolean(row.isCompanyOwner || row.is_company_owner);
+                if (isOwner) {
+                    return (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                            All Branches (Owner)
+                        </span>
+                    );
+                }
+                const assigned = Array.isArray(row.assignedBranches) ? row.assignedBranches : [];
+                if (assigned.length === 0) {
+                    return <span className="text-[11px] text-slate-400">Unassigned</span>;
+                }
+                return (
+                    <div className="flex flex-wrap items-center gap-1">
+                        {assigned.slice(0, 2).map((b) => (
+                            <span
+                                key={b.branchId}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                    b.isDefault
+                                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                                        : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10'
+                                }`}
+                                title={b.branchGroupName ? `${b.branchName} (${b.branchGroupName})` : b.branchName}
+                            >
+                                <GitBranch className="w-2.5 h-2.5" />
+                                {b.branchName || b.branchCode}
+                            </span>
+                        ))}
+                        {assigned.length > 2 && (
+                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                +{assigned.length - 2}
+                            </span>
+                        )}
+                    </div>
+                );
+            }
+        },
+        {
             key: 'manager',
             title: 'Manager',
             align: 'left',
@@ -194,7 +252,7 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
     ], [groups, users, onNavigate]);
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5 w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 space-y-2.5 w-full">
             {/* Top Bar with PageTabs */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
                 <PageTabs
@@ -281,6 +339,18 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
                                 searchPlaceholder="Search group..."
                             />
 
+                            {/* Assigned Branch */}
+                            <SearchableSelect
+                                options={[
+                                    { value: 'all', label: 'Branch: All' },
+                                    ...branches.map(b => ({ value: String(b.id), label: b.branchName || b.name }))
+                                ]}
+                                value={filterBranch}
+                                onChange={(val) => setFilterBranch(val || 'all')}
+                                placeholder="Branch"
+                                searchPlaceholder="Search branch..."
+                            />
+
                             {/* Manager */}
                             <SearchableSelect
                                 options={[
@@ -338,10 +408,10 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
 
             {/* TAB 2: ADD / EDIT USER FORM */}
             {activeTab === 'form' && (
-                <form onSubmit={handleSubmitUserForm} className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden" autoComplete="off">
+                <form onSubmit={handleSubmitUserForm} className="flex-1 min-h-0 flex flex-col" autoComplete="off">
                     {/* Main Form Fields Card */}
-                    <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs overflow-hidden">
-                        <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3.5 pr-1">
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-3 pr-0.5">
+                        <div className="bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
                             {/* Row 1: Profile Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {/* 1. User Name */}
@@ -508,20 +578,118 @@ export const ClientUserMasterPage = ({ onNavigate }) => {
                                     </label>
                                 </div>
                             </div>
+
+                            {/* Branch Access & Per-Branch Role Assignment */}
+                            <div className="pt-3 border-t border-slate-100 dark:border-white/5 space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                            <GitBranch className="w-3.5 h-3.5 text-orange-500" />
+                                            <span>Branch Access & Per-Branch Role Override</span>
+                                        </h4>
+                                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                            Select which branches this user can access, their default branch, and an optional role override per branch.
+                                        </p>
+                                    </div>
+                                    {formErrors.branchAssignments && (
+                                        <span className="text-rose-500 text-[11px] font-semibold">
+                                            {formErrors.branchAssignments}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {formData.isCompanyOwner ? (
+                                    <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                                        Company Owners automatically receive full access across all existing and future branches.
+                                    </div>
+                                ) : branches.length === 0 ? (
+                                    <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400">
+                                        No company branches available yet. Create branches in Branch Master first.
+                                    </div>
+                                ) : (
+                                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10">
+                                        <table className="w-full text-left text-xs border-collapse">
+                                            <thead className="bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                                <tr>
+                                                    <th className="px-3 py-2 w-12 text-center">Access</th>
+                                                    <th className="px-3 py-2">Branch</th>
+                                                    <th className="px-3 py-2 w-24 text-center">Default</th>
+                                                    <th className="px-3 py-2 w-60">Branch Role Override</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                                                {branches.map((branch) => {
+                                                    const assignedItem = (formData.branchAssignments || []).find(
+                                                        (item) => Number(item.branchId) === Number(branch.id)
+                                                    );
+                                                    const isGranted = Boolean(assignedItem);
+                                                    return (
+                                                        <tr key={branch.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02]">
+                                                            <td className="px-3 py-2 text-center">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={isGranted}
+                                                                    onChange={() => handleToggleBranchAssignment(branch.id)}
+                                                                    className="w-3.5 h-3.5 rounded accent-orange-500 cursor-pointer"
+                                                                />
+                                                            </td>
+                                                            <td className="px-3 py-2">
+                                                                <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                                                                    <span>{branch.branchName || branch.name}</span>
+                                                                    {branch.isMainBranch && (
+                                                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                                                                            HQ
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <span className="text-[10px] text-slate-400 font-mono">
+                                                                    {branch.branchCode}{branch.city ? ` • ${branch.city}` : ''}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-3 py-2 text-center">
+                                                                <input
+                                                                    type="radio"
+                                                                    name="defaultBranchRadio"
+                                                                    disabled={!isGranted}
+                                                                    checked={Boolean(assignedItem?.isDefault)}
+                                                                    onChange={() => handleSetDefaultBranch(branch.id)}
+                                                                    className="w-3.5 h-3.5 accent-orange-500 cursor-pointer disabled:opacity-30"
+                                                                />
+                                                            </td>
+                                                            <td className="px-3 py-2">
+                                                                <select
+                                                                    disabled={!isGranted}
+                                                                    value={assignedItem?.branchGroupId || ''}
+                                                                    onChange={(e) => handleChangeBranchRole(branch.id, e.target.value)}
+                                                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none focus:border-orange-500 disabled:opacity-40"
+                                                                >
+                                                                    <option value="">Inherit Global Role</option>
+                                                                    {groups.map((g) => (
+                                                                        <option key={g.id} value={String(g.id)}>
+                                                                            {g.group_name}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
 
-                    {/* Separate Bottom Action Footer (Matches Reference Image) */}
-                    <div className="shrink-0">
-                        <FormFooter
-                            onSubmit={handleSubmitUserForm}
-                            onCancel={handleCancelForm}
-                            isSubmitting={submitting}
-                            isEdit={Boolean(editingUser)}
-                            saveLabel="Save"
-                            updateLabel="Update"
-                        />
-                    </div>
+                    <FormFooter
+                        onSubmit={handleSubmitUserForm}
+                        onCancel={handleCancelForm}
+                        isSubmitting={submitting}
+                        isEdit={Boolean(editingUser)}
+                        saveLabel="Save"
+                        updateLabel="Update"
+                    />
                 </form>
             )}
 

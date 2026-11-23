@@ -8,6 +8,7 @@ import {
     FilterPanel, 
     DataTable, 
     ConfirmDialog,
+    FormFooter,
     SearchableSelect,
     sanitizeText 
 } from '../../../common';
@@ -121,7 +122,7 @@ export const UserGroupMasterPage = ({ onNavigate }) => {
     ], [groups, handleEditClick, handleDeleteClick]);
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5 w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 space-y-2.5 w-full">
             {/* Top Bar with PageTabs strictly matching Runwaybites: All Groups | Add Group */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
                 <PageTabs
@@ -225,9 +226,14 @@ export const UserGroupMasterPage = ({ onNavigate }) => {
 
             {/* TAB 2: FORM VIEW (Add / Edit Group) */}
             {activeTab === 'form' && (
-                <div className="saas-card flex flex-col flex-1 overflow-hidden p-3.5 sm:p-4.5">
-                    <form onSubmit={handleSubmitForm} className="flex flex-col flex-1" autoComplete="off">
-                        <div className="space-y-3.5 flex-1 overflow-y-auto pr-1">
+                <form 
+                    onSubmit={handleSubmitForm} 
+                    className="flex-1 min-h-0 flex flex-col" 
+                    autoComplete="off"
+                >
+                    {/* Scrollable Content-Sized Card */}
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-3 pr-0.5">
+                        <div className="bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
                             {/* Row 1: Group Name & Allow IP */}
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <div>
@@ -306,34 +312,16 @@ export const UserGroupMasterPage = ({ onNavigate }) => {
                                 </div>
                             )}
                         </div>
+                    </div>
 
-                        {/* Bottom Footer matching Runwaybites standard */}
-                        <div className="mt-auto pt-4 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-white/5 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('list')}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl hover:bg-slate-50 dark:hover:bg-white/10 transition-all cursor-pointer"
-                            >
-                                <ArrowLeft className="w-3.5 h-3.5" />
-                                <span>LIST</span>
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={submitting}
-                                className="inline-flex items-center gap-2 px-6 py-2 text-xs font-bold text-white bg-[#ea580c] hover:bg-[#c2410c] active:scale-95 disabled:opacity-50 rounded-xl shadow-xs transition-all cursor-pointer"
-                            >
-                                {submitting ? (
-                                    <>
-                                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                        <span>Saving...</span>
-                                    </>
-                                ) : (
-                                    <span>Save</span>
-                                )}
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                    {/* Bottom Action Footer matching standard reference */}
+                    <FormFooter
+                        onSubmit={handleSubmitForm}
+                        onCancel={() => setActiveTab('list')}
+                        isSubmitting={submitting}
+                        isEdit={Boolean(editingGroup)}
+                    />
+                </form>
             )}
 
             {/* Delete Confirmation Modal */}

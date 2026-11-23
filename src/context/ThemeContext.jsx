@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import api from '../common/utils/api';
 
 export const THEMES = [
     {
@@ -84,15 +85,107 @@ const ThemeContext = createContext({
 });
 
 export const ThemeProvider = ({ children }) => {
+    // Initial theme resolution from localStorage or user cache
     const [theme, setThemeState] = useState(() => {
         const saved = localStorage.getItem('gym_app_theme');
-        if (saved === 'gold' || saved === 'orange') return 'base';
-        return saved || 'base';
+        if (saved && THEMES.some((t) => t.id === saved)) {
+            return saved;
+        }
+        try {
+            const storedUser = localStorage.getItem('user');
+            if (storedUser) {
+                const parsed = JSON.parse(storedUser);
+                const userTheme = parsed.themeColor || parsed.theme_color;
+                if (userTheme && THEMES.some((t) => t.id === userTheme)) {
+                    return userTheme;
+                }
+            }
+        } catch (_) {}
+        return 'base';
     });
 
     const [themeMode, setThemeModeState] = useState(() => {
-        return localStorage.getItem('gym_theme_mode') || 'dark';
+        const savedMode = localStorage.getItem('gym_theme_mode');
+        if (savedMode === 'dark' || savedMode === 'light') {
+            return savedMode;
+        }
+        try {
+            const storedUser = localStorage.getItem('user');
+            if (storedUser) {
+                const parsed = JSON.parse(storedUser);
+                const userMode = parsed.themeMode || parsed.theme_mode;
+                if (userMode === 'dark' || userMode === 'light') {
+                    return userMode;
+                }
+            }
+        } catch (_) {}
+        return 'dark';
     });
+
+    const syncTimeoutRef = useRef(null);
+
+    // Save theme preferences to backend asynchronously (debounced)
+    const syncThemeToCloud = useCallback((color, mode) => {
+        // Update local user object immediately so state is consistent
+        try {
+            const storedUser = localStorage.getItem('user');
+            if (storedUser) {
+                const parsed = JSON.parse(storedUser);
+                parsed.themeColor = color;
+                parsed.themeMode = mode;
+                parsed.theme_color = color;
+                parsed.theme_mode = mode;
+                localStorage.setItem('user', JSON.stringify(parsed));
+            }
+        } catch (_) {}
+
+        const token = localStorage.getItem('gymshood_token') || localStorage.getItem('token');
+        if (!token) return;
+
+        if (syncTimeoutRef.current) {
+            clearTimeout(syncTimeoutRef.current);
+        }
+
+        syncTimeoutRef.current = setTimeout(async () => {
+            try {
+                await api.patch('/api/v1/auth/theme', {
+                    themeColor: color,
+                    themeMode: mode
+                });
+            } catch (err) {
+                try {
+                    await api.put('/api/v1/auth/theme', {
+                        themeColor: color,
+                        themeMode: mode
+                    });
+                } catch (putErr) {
+                    try {
+                        await api.patch('/api/v1/users/theme', {
+                            themeColor: color,
+                            themeMode: mode
+                        });
+                    } catch (_) {
+                        console.debug('Theme cloud sync notice:', putErr?.message || putErr);
+                    }
+                }
+            }
+        }, 400);
+    }, []);
+
+    // Listen to changes from other tabs or windows
+    useEffect(() => {
+        const handleStorageChange = (e) => {
+            if (e.key === 'gym_app_theme' && e.newValue && THEMES.some(t => t.id === e.newValue)) {
+                setThemeState(e.newValue);
+            }
+            if (e.key === 'gym_theme_mode' && (e.newValue === 'dark' || e.newValue === 'light')) {
+                setThemeModeState(e.newValue);
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
+    }, []);
 
     const currentThemeConfig = THEMES.find((t) => t.id === theme) || THEMES[0];
     const isDark = themeMode === 'dark';
@@ -102,6 +195,7 @@ export const ThemeProvider = ({ children }) => {
         if (found) {
             setThemeState(found.id);
             localStorage.setItem('gym_app_theme', found.id);
+            syncThemeToCloud(found.id, themeMode);
         }
     };
 
@@ -109,6 +203,7 @@ export const ThemeProvider = ({ children }) => {
         if (mode === 'dark' || mode === 'light') {
             setThemeModeState(mode);
             localStorage.setItem('gym_theme_mode', mode);
+            syncThemeToCloud(theme, mode);
         }
     };
 
@@ -116,6 +211,7 @@ export const ThemeProvider = ({ children }) => {
         const next = themeMode === 'dark' ? 'light' : 'dark';
         setThemeModeState(next);
         localStorage.setItem('gym_theme_mode', next);
+        syncThemeToCloud(theme, next);
     };
 
     useEffect(() => {
@@ -152,7 +248,7 @@ export const ThemeProvider = ({ children }) => {
         root.classList.remove('dark', 'light');
         root.classList.add(themeMode);
         root.setAttribute('data-theme-mode', themeMode);
-    }, [currentThemeConfig, themeMode]);
+    }, [currentThemeConfig, themeMode, isDark]);
 
     return (
         <ThemeContext.Provider value={{
@@ -171,4 +267,3 @@ export const ThemeProvider = ({ children }) => {
 };
 
 export const useTheme = () => useContext(ThemeContext);
-

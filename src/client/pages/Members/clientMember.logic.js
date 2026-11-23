@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import clientMemberService from '../../services/clientMember.service';
 import { clientPlansService } from '../Plans/plans.service';
 import { getStoredCompanyId } from '../../services/clientRbac.service';
+import branchService, { getStoredActiveBranchId, isAllBranchesMode } from '../../services/branch.service';
 import { useAlert } from '../../../context/AlertContext';
 import { usePagination, useSorting } from '../../../common';
 
@@ -14,19 +15,21 @@ export const INITIAL_CLIENT_MEMBER_FORM = {
     age: '',
     height: '',
     weight: '',
+    branchId: '',
     planId: '',
     startDate: new Date().toISOString().split('T')[0],
     expiryDate: '',
     status: 'active'
 };
 
-export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
+export const useClientMemberLogic = ({ gym } = {}) => {
     const { showAlert } = useAlert();
 
     // Tabs: 'list' | 'form'
     const [activeTab, setActiveTab] = useState('list');
     const [members, setMembers] = useState([]);
     const [plans, setPlans] = useState([]);
+    const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
@@ -41,9 +44,17 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
 
     // Create / Edit Member Form State
     const [editingMember, setEditingMember] = useState(null);
+    const [editingMemberSummary, setEditingMemberSummary] = useState(null);
+    const [editingSummaryLoading, setEditingSummaryLoading] = useState(false);
     const [formData, setFormData] = useState(INITIAL_CLIENT_MEMBER_FORM);
     const [formErrors, setFormErrors] = useState({});
     const [showPassword, setShowPassword] = useState(false);
+
+    // Manual Plan Action Modal (Renew / Upgrade / Downgrade) & Transfer Branch Modal
+    const [planModal, setPlanModal] = useState({ isOpen: false, member: null, initialMode: 'RENEW' });
+    const [transferModal, setTransferModal] = useState({ isOpen: false, member: null });
+    const [cancelScheduleModal, setCancelScheduleModal] = useState({ isOpen: false, memberId: null, changeId: null, planName: '' });
+    const [isCancellingSchedule, setIsCancellingSchedule] = useState(false);
 
     // View Details Modal State
     const [viewModal, setViewModal] = useState({ isOpen: false, member: null, details: null, loading: false });
@@ -64,9 +75,10 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
         if (!gymId) return;
         setLoading(true);
         try {
-            const [membersRes, plansRes] = await Promise.all([
+            const [membersRes, plansRes, branchesRes] = await Promise.all([
                 clientMemberService.getMembers({ gymId, page: 1, limit: 100 }),
-                clientPlansService.getPlans(gymId).catch(() => ({ plans: [] }))
+                clientPlansService.getPlans(gymId).catch(() => ({ plans: [] })),
+                branchService.getBranches({ companyId: gymId }).catch(() => ({ branches: [] }))
             ]);
 
             const membersList = Array.isArray(membersRes.members) 
@@ -77,8 +89,13 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
                 ? plansRes.plans 
                 : (Array.isArray(plansRes.data) ? plansRes.data : []);
 
+            const branchesList = Array.isArray(branchesRes?.branches)
+                ? branchesRes.branches
+                : (Array.isArray(branchesRes) ? branchesRes : []);
+
             setMembers(membersList);
             setPlans(plansList);
+            setBranches(branchesList);
         } catch (err) {
             console.error('Failed to load gym members or plans:', err);
             showAlert({
@@ -96,9 +113,30 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
     }, [fetchInitialData]);
 
     // Member Form Actions
+    const loadEditingMemberSummary = useCallback(async (memberId) => {
+        if (!memberId || !gymId) return;
+        setEditingSummaryLoading(true);
+        try {
+            const res = await clientMemberService.getPlanSummary(memberId, gymId);
+            setEditingMemberSummary(res);
+        } catch (err) {
+            console.warn('Could not load editing member plan summary:', err.message);
+        } finally {
+            setEditingSummaryLoading(false);
+        }
+    }, [gymId]);
+
     const handleCreateClick = () => {
         setEditingMember(null);
-        setFormData(INITIAL_CLIENT_MEMBER_FORM);
+        setEditingMemberSummary(null);
+        const storedActive = getStoredActiveBranchId();
+        const defaultBranch = (!isAllBranchesMode() && storedActive && !Number.isNaN(Number(storedActive)))
+            ? String(storedActive)
+            : (branches.length === 1 ? String(branches[0].id) : '');
+        setFormData({
+            ...INITIAL_CLIENT_MEMBER_FORM,
+            branchId: defaultBranch
+        });
         setFormErrors({});
         setShowPassword(false);
         setActiveTab('form');
@@ -106,6 +144,7 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
 
     const handleEditClick = (member) => {
         setEditingMember(member);
+        setEditingMemberSummary(null);
         const fitness = member.fitnessProfile || {};
         const plan = member.plan || {};
 
@@ -126,10 +165,12 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
         setFormErrors({});
         setShowPassword(false);
         setActiveTab('form');
+        loadEditingMemberSummary(member.id);
     };
 
     const handleCancelForm = () => {
         setEditingMember(null);
+        setEditingMemberSummary(null);
         setFormData(INITIAL_CLIENT_MEMBER_FORM);
         setFormErrors({});
         setActiveTab('list');
@@ -162,6 +203,9 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
         }
         if (formData.weight && Number(formData.weight) < 0) {
             errors.weight = 'Weight cannot be negative';
+        }
+        if (!editingMember && isAllBranchesMode() && !formData.branchId) {
+            errors.branchId = 'Please select a Home Branch for this member';
         }
 
         setFormErrors(errors);
@@ -197,14 +241,18 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
             if (formData.password) {
                 payload.password = formData.password;
             }
-            if (formData.planId) {
-                payload.planId = Number(formData.planId);
-            }
-            if (formData.startDate) {
-                payload.startDate = formData.startDate;
-            }
-            if (formData.expiryDate) {
-                payload.expiryDate = formData.expiryDate;
+            // Only assign initial plan when registering a new member;
+            // Existing members use dedicated Renew / Upgrade / Downgrade flows.
+            if (!editingMember) {
+                if (formData.branchId) {
+                    payload.branchId = Number(formData.branchId);
+                }
+                if (formData.planId) {
+                    payload.planId = Number(formData.planId);
+                }
+                if (formData.startDate) {
+                    payload.startDate = formData.startDate;
+                }
             }
 
             if (editingMember) {
@@ -252,6 +300,85 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
     const handleCloseViewModal = () => {
         setViewModal({ isOpen: false, member: null, details: null, loading: false });
     };
+
+    // Manual Plan Modal, Transfer Modal & Scheduled Cancellation Handlers
+    const handleOpenPlanModal = (member, initialMode = 'RENEW') => {
+        setPlanModal({ isOpen: true, member, initialMode });
+    };
+
+    const handleClosePlanModal = () => {
+        setPlanModal({ isOpen: false, member: null, initialMode: 'RENEW' });
+    };
+
+    const handleOpenTransferModal = useCallback((member) => {
+        setTransferModal({ isOpen: true, member });
+    }, []);
+
+    const handleCloseTransferModal = () => {
+        setTransferModal({ isOpen: false, member: null });
+    };
+
+    const handleTransferSuccess = async () => {
+        await fetchInitialData();
+    };
+
+    const branchFilteredPlans = useMemo(() => {
+        if (!formData.branchId) return plans;
+        return plans.filter((p) => !p.branchId || String(p.branchId) === String(formData.branchId));
+    }, [plans, formData.branchId]);
+
+    const handlePlanActionSuccess = async () => {
+        await fetchInitialData();
+        if (editingMember?.id) {
+            await loadEditingMemberSummary(editingMember.id);
+        }
+        if (viewModal.isOpen && viewModal.member?.id) {
+            handleViewMember(viewModal.member);
+        }
+    };
+
+    const handleRequestCancelScheduledChange = (memberId, changeId, planName) => {
+        setCancelScheduleModal({ isOpen: true, memberId, changeId, planName });
+    };
+
+    const handleConfirmCancelScheduledChange = async () => {
+        if (!cancelScheduleModal.memberId || !cancelScheduleModal.changeId || isCancellingSchedule) return;
+        setIsCancellingSchedule(true);
+        try {
+            await clientMemberService.cancelScheduledPlanChange(
+                cancelScheduleModal.memberId,
+                cancelScheduleModal.changeId,
+                { gymId, reason: 'Cancelled by staff from Member Master' }
+            );
+            showAlert({
+                type: 'success',
+                title: 'Scheduled change cancelled',
+                message: `Scheduled plan change to "${cancelScheduleModal.planName}" was cancelled.`
+            });
+            setCancelScheduleModal({ isOpen: false, memberId: null, changeId: null, planName: '' });
+            await handlePlanActionSuccess();
+        } catch (err) {
+            showAlert({
+                type: 'error',
+                title: 'Cancellation failed',
+                message: err.response?.message || err.message || 'Could not cancel scheduled plan change.'
+            });
+        } finally {
+            setIsCancellingSchedule(false);
+        }
+    };
+
+    // Computed expiry preview for new member form
+    const computedNewMemberExpiry = useMemo(() => {
+        if (editingMember || !formData.planId || !formData.startDate) return '';
+        const selected = plans.find((p) => String(p.id) === String(formData.planId));
+        if (!selected) return '';
+        const days = Number(selected.validity) > 0 ? Number(selected.validity) : 30;
+        const dt = new Date(formData.startDate);
+        if (Number.isNaN(dt.getTime())) return '';
+        dt.setDate(dt.getDate() + days);
+        return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }, [editingMember, formData.planId, formData.startDate, plans]);
 
     // Delete / Deactivate Handler
     const handleDeleteMember = (member) => {
@@ -360,10 +487,13 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
     }, [members]);
 
     return {
+        gymId,
         activeTab,
         setActiveTab,
         members,
         plans,
+        branches,
+        branchFilteredPlans,
         loading,
         submitting,
         filterSearch,
@@ -378,11 +508,27 @@ export const useClientMemberLogic = ({ gym, onNavigate } = {}) => {
         pagination,
         editingMember,
         setEditingMember,
+        editingMemberSummary,
+        editingSummaryLoading,
         formData,
         setFormData,
         formErrors,
         showPassword,
         setShowPassword,
+        planModal,
+        handleOpenPlanModal,
+        handleClosePlanModal,
+        transferModal,
+        handleOpenTransferModal,
+        handleCloseTransferModal,
+        handleTransferSuccess,
+        handlePlanActionSuccess,
+        cancelScheduleModal,
+        setCancelScheduleModal,
+        isCancellingSchedule,
+        handleRequestCancelScheduledChange,
+        handleConfirmCancelScheduledChange,
+        computedNewMemberExpiry,
         viewModal,
         handleViewMember,
         handleCloseViewModal,

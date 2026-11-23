@@ -15,6 +15,7 @@ export { ThemeColorPicker } from './components/ThemeColorPicker';
 export { ThemeToggle } from './components/ThemeToggle';
 export { ToastContainer, ToastItem } from './components/Toast';
 export { SearchableSelect } from './components/SearchableSelect';
+export { OtpInput } from './components/OtpInput';
 
 // Common Hooks
 export { usePagination } from './hooks/usePagination';

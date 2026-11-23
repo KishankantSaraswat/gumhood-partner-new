@@ -1528,3 +1528,71 @@ select:focus {
 .btn-theme-primary:active {
   transform: scale(0.98);
 }
+/* Themed Parent Navigation State */
+.themed-nav-parent,
+[data-theme-mode="light"] .themed-nav-parent,
+.light .themed-nav-parent,
+[data-theme-mode="dark"] .themed-nav-parent,
+.dark .themed-nav-parent {
+  background: var(--color-primary-light, rgba(249, 115, 22, 0.15)) !important;
+  color: var(--app-primary, #f97316) !important;
+  border: 1px solid var(--color-primary-glow, rgba(249, 115, 22, 0.35)) !important;
+}
+
+.themed-nav-parent svg,
+.themed-nav-parent i {
+  color: var(--app-primary, #f97316) !important;
+}
+
+/* Submenu border connector */
+.themed-submenu-border {
+  border-left-color: var(--color-primary-glow, rgba(249, 115, 22, 0.3)) !important;
+}
+
+/* Themed Icon Active */
+.themed-icon-active {
+  color: var(--app-primary, #f97316) !important;
+}
+
+/* ── Reusable Dynamic Theme Utilities (aligned with ThemeContext CSS vars) ── */
+.theme-text {
+  color: var(--app-primary) !important;
+}
+.theme-bg-solid {
+  background-color: var(--app-primary) !important;
+  color: #ffffff !important;
+}
+.theme-gradient-bg {
+  background: linear-gradient(135deg, var(--grad-primary-from), var(--grad-primary-to)) !important;
+  color: #ffffff !important;
+}
+.theme-bg-soft {
+  background-color: color-mix(in srgb, var(--app-primary) 12%, transparent) !important;
+}
+.theme-badge {
+  background-color: color-mix(in srgb, var(--app-primary) 14%, transparent) !important;
+  color: var(--app-primary) !important;
+  border-color: color-mix(in srgb, var(--app-primary) 28%, transparent) !important;
+}
+.theme-border-soft {
+  border-color: color-mix(in srgb, var(--app-primary) 28%, transparent) !important;
+}
+.theme-hover-soft:hover {
+  background-color: color-mix(in srgb, var(--app-primary) 12%, transparent) !important;
+  color: var(--app-primary) !important;
+}
+.theme-focus-ring:focus {
+  border-color: var(--app-primary) !important;
+  box-shadow: 0 0 0 2px var(--app-primary-ring, rgba(245, 158, 11, 0.25)) !important;
+}
+.theme-dot {
+  background-color: var(--app-primary) !important;
+}
+.theme-panel-tint {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--app-primary) 10%, transparent), color-mix(in srgb, var(--app-primary) 4%, transparent)) !important;
+  border-color: color-mix(in srgb, var(--app-primary) 25%, transparent) !important;
+}
+.theme-checkbox {
+  accent-color: var(--app-primary);
+  color: var(--app-primary);
+}

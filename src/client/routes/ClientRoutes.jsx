@@ -8,7 +8,6 @@ import ResetPasswordPage from '../pages/ResetPassword/ResetPasswordPage';
 import HomePage from '../pages/Public/HomePage';
 import PartnerPage from '../pages/Public/PartnerPage';
 import PrivacyPolicyPage from '../pages/Public/PrivacyPolicyPage';
-import ProfilePage from '../pages/Profile/ProfilePage';
 
 /**
  * Client Portal & Partner Route Guard
@@ -105,10 +104,26 @@ export const ClientRoutes = () => {
                 } 
             />
             <Route 
+                path="/branches" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/branch-permissions" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
                 path="/profile" 
                 element={
                     <ClientRouteGuard>
-                        <ProfilePage />
+                        <DashboardPage />
                     </ClientRouteGuard>
                 } 
             />
@@ -122,6 +137,198 @@ export const ClientRoutes = () => {
             />
             <Route 
                 path="/revenue" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/financial-overview" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/finance" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/financial-management" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/collections" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/financial-collections" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/invoices" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/receipts" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/financial-invoices" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/billing" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/my-plan" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/subscription" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/accounting" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/accounting-reports" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/chart-of-accounts" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/attendance" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/attendance-history" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/attendance-report" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/attendance-settings" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/manual-attendance" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/exercise-library" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/exercises" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/workouts" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/workout-plans" 
+                element={
+                    <ClientRouteGuard>
+                        <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/workout-templates" 
                 element={
                     <ClientRouteGuard>
                         <DashboardPage />

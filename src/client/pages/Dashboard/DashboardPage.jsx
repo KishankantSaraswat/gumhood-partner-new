@@ -5,7 +5,7 @@ import {
     ChevronRight, ChevronDown, ChevronsLeft, ChevronsRight, 
     Search, Sparkles, Calendar, Clock, MapPin, Loader, 
     ArrowUpRight, Zap, Award, FileText, RotateCw, Wallet, 
-    UserCheck, DollarSign, Activity, CheckCheck
+    UserCheck, DollarSign, Activity, CheckCheck, GitBranch
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { ThemeColorPicker, ThemeToggle, SearchableSelect } from '@/common';
@@ -14,12 +14,19 @@ import { ClientUserMasterPage } from '../Users/ClientUserMasterPage';
 import { ClientGroupMasterPage } from '../Groups/ClientGroupMasterPage';
 import { ClientGroupPermissionsPage } from '../Permissions/ClientGroupPermissionsPage';
 import { ClientUserPermissionsPage } from '../Permissions/ClientUserPermissionsPage';
+import { ClientBranchPermissionsPage } from '../Permissions/ClientBranchPermissionsPage';
+import { BranchMasterPage } from '../Branches';
 import { ClientRevenueMasterPage } from '../Revenue/ClientRevenueMasterPage';
 import { ClientPlanMasterPage } from '../Plans/ClientPlanMasterPage';
 import { ClientEnrollmentMasterPage } from '../Enrollments/ClientEnrollmentMasterPage';
 import { ClientMemberMasterPage, ClientMemberPage } from '../Members';
 import { ClientAnnouncementMasterPage } from '../Announcements/ClientAnnouncementMasterPage';
 import { ClientTransactionMasterPage } from '../Transactions/ClientTransactionMasterPage';
+import { FinancialOverviewPage, InvoicesPage, CollectionsPage, AccountingReportsPage, TaxMasterPage } from '../FinancialManagement';
+import { ClientAttendanceMasterPage, AttendanceReportPage, AttendanceSettingsPage } from '../Attendance';
+import { ExerciseLibraryPage, WorkoutPlansPage } from '../Workouts';
+import { ClientBillingPage } from '../Billing/ClientBillingPage';
+import { Profile } from '../Profile/index';
 import CashPaymentSection from './components/CashPaymentSection';
 import AnnouncementsSection from './components/AnnouncementsSection';
 import PaymentContactInfoSection from './components/PaymentContactInfoSection';
@@ -80,7 +87,16 @@ export const DashboardPage = () => {
         setPlanModalData,
         requiresPayment,
         setRequiresPayment,
+        subscription,
         authContext,
+        availableBranches,
+        activeBranchId,
+        activeBranch,
+        canAccessAllBranches,
+        switchingBranch,
+        branchVersion,
+        handleSwitchBranch,
+        refreshBranches,
         gymData,
         stats,
         loading,
@@ -93,11 +109,17 @@ export const DashboardPage = () => {
         titles,
         permissionTargetId,
         setPermissionTargetId,
+        permissionTargetBranchId,
+        setPermissionTargetBranchId,
         getImageUrl
     } = useClientDashboardLogic();
 
     const [logoError, setLogoError] = useState(false);
+    const [overviewRefreshKey, setOverviewRefreshKey] = useState(0);
     const hasLogo = Boolean(companyLogo && !logoError);
+
+    const currentMonthLabel = new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    const contextLocationLabel = activeBranch?.city || activeBranch?.address || activeBranch?.branchName || gymData?.address || '';
 
     if (loading && !gymData) {
         return (
@@ -130,7 +152,7 @@ export const DashboardPage = () => {
                             <div className="flex flex-wrap items-center gap-2">
                                 <div className="flex items-center gap-1.5 glass-pill-dark px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
                                     <Calendar className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
-                                    <span className="font-bold">This Month (Oct 2026)</span>
+                                    <span className="font-bold">This Month ({currentMonthLabel})</span>
                                 </div>
 
                                 <div className="flex items-center gap-1.5 glass-pill-dark px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
@@ -138,16 +160,19 @@ export const DashboardPage = () => {
                                     <span className="font-bold">{companyName}</span>
                                 </div>
 
-                                {gymData?.address && (
+                                {contextLocationLabel && (
                                     <div className="hidden sm:flex items-center gap-1.5 glass-pill-dark px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
                                         <MapPin className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
-                                        <span className="font-bold truncate max-w-xs">{gymData.address}</span>
+                                        <span className="font-bold truncate max-w-xs">{contextLocationLabel}</span>
                                     </div>
                                 )}
                             </div>
 
                             <button
-                                onClick={fetchDashboardData}
+                                onClick={() => {
+                                    fetchDashboardData();
+                                    setOverviewRefreshKey((k) => k + 1);
+                                }}
                                 className="w-8 h-8 rounded-xl header-action-gradient flex items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95 shadow-xs shadow-orange-500/20"
                                 title="Refresh Dashboard"
                             >
@@ -156,13 +181,17 @@ export const DashboardPage = () => {
                         </div>
 
                         {/* Executive Dashboard */}
-                        <OverviewSection gym={gymData} onSectionChange={setActiveSection} />
+                        <OverviewSection
+                            gym={gymData}
+                            activeBranch={activeBranch}
+                            refreshKey={overviewRefreshKey}
+                            onSectionChange={(sec) => navigateToSection(sec)}
+                        />
                     </div>
                 );
 
             case 'profile':
-                navigateToSection('profile', '/profile');
-                return null;
+                return <Profile gym={gymData} />;
             case 'users-and-roles':
             case 'users':
             case 'user-master':
@@ -190,8 +219,41 @@ export const DashboardPage = () => {
                 return <ClientGroupPermissionsPage initialGroupId={permissionTargetId} />;
             case 'user-permissions':
                 return <ClientUserPermissionsPage initialUserId={permissionTargetId} />;
+            case 'branch-permissions':
+                return (
+                    <ClientBranchPermissionsPage
+                        initialUserId={permissionTargetId}
+                        initialBranchId={permissionTargetBranchId}
+                    />
+                );
+            case 'branches':
+                return (
+                    <BranchMasterPage
+                        gym={gymData}
+                        canManageMain={Boolean(userData?.isCompanyOwner || userData?.isSuperAdmin)}
+                        onBranchesChanged={refreshBranches}
+                        onNavigate={(sec, params) => {
+                            if (params?.branchId) setPermissionTargetBranchId(params.branchId);
+                            if (params?.userId) setPermissionTargetId(params.userId);
+                            navigateToSection(sec, sec === 'branch-permissions' ? '/branch-permissions' : null);
+                        }}
+                    />
+                );
             case 'revenue':
                 return <ClientRevenueMasterPage gym={gymData} />;
+            case 'attendance':
+                return <ClientAttendanceMasterPage gym={gymData} onNavigate={navigateToSection} />;
+            case 'attendance-report':
+                return <AttendanceReportPage gym={gymData} onNavigate={navigateToSection} />;
+            case 'attendance-settings':
+                return <AttendanceSettingsPage gym={gymData} />;
+            case 'exercise-library':
+            case 'exercises':
+                return <ExerciseLibraryPage gym={gymData} />;
+            case 'workouts':
+            case 'workout-plans':
+            case 'workout-templates':
+                return <WorkoutPlansPage gym={gymData} />;
             case 'plans':
             case 'membership-plans':
             case 'create-plan':
@@ -211,6 +273,37 @@ export const DashboardPage = () => {
             case 'payment-history':
             case 'transactions':
                 return <ClientTransactionMasterPage gym={gymData} />;
+            case 'financial-overview':
+            case 'finance':
+            case 'financial-management':
+                return <FinancialOverviewPage gym={gymData} onNavigate={navigateToSection} />;
+            case 'collections':
+            case 'financial-collections':
+            case 'collection-management':
+                return <CollectionsPage gym={gymData} onNavigate={navigateToSection} />;
+            case 'invoices':
+            case 'receipts':
+            case 'financial-invoices':
+            case 'invoice-management':
+            case 'billing':
+                return <InvoicesPage gym={gymData} onNavigate={navigateToSection} />;
+            case 'accounting':
+            case 'accounting-reports':
+            case 'chart-of-accounts':
+            case 'accounts':
+                return (
+                    <AccountingReportsPage
+                        gym={gymData}
+                        onNavigate={navigateToSection}
+                        defaultTab={activeSection === 'chart-of-accounts' || activeSection === 'accounts' ? 'chart-of-accounts' : 'overview'}
+                    />
+                );
+            case 'tax-master':
+            case 'taxes':
+                return <TaxMasterPage gym={gymData} onNavigate={navigateToSection} />;
+            case 'my-plan':
+            case 'subscription':
+                return <ClientBillingPage onSubscriptionUpdated={fetchDashboardData} />;
             case 'payment-contact':
                 return <PaymentContactInfoSection gym={gymData} />;
             case 'client-members':
@@ -265,7 +358,7 @@ export const DashboardPage = () => {
             >
                 
                 {/* Brand Header */}
-                <div className={`h-16 flex items-center border-b border-slate-200/60 dark:border-white/5 bg-transparent shrink-0 relative transition-all duration-300 ${
+                <div className={`h-11 flex items-center border-b border-slate-200/60 dark:border-white/5 bg-transparent shrink-0 relative transition-all duration-300 ${
  isCollapsed ? 'justify-center px-1' : 'px-3 sm:px-4 justify-between'
  }`}>
                     <div 
@@ -413,7 +506,7 @@ export const DashboardPage = () => {
                                         } group relative`}
                                         title={isCollapsed ? (item.menuName || item.menu_name) : ''}
                                     >
-                                        <ItemIcon className={`w-4 h-4 shrink-0 ${isParentActive ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white'} transition-colors`} />
+                                        <ItemIcon className={`w-4 h-4 shrink-0 ${isParentActive ? 'themed-icon-active font-bold' : 'text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white'} transition-colors`} />
                                         
                                         {!isCollapsed && (
                                             <div className="flex items-center justify-between flex-1">
@@ -427,7 +520,7 @@ export const DashboardPage = () => {
                                                         className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-md hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
                                                         title={isExpanded ? 'Collapse' : 'Expand'}
                                                     >
-                                                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5 themed-icon-active" /> : <ChevronRight className="w-3.5 h-3.5" />}
                                                     </span>
                                                 )}
                                             </div>
@@ -436,7 +529,7 @@ export const DashboardPage = () => {
 
                                     {/* Nested Child Submenus */}
                                     {hasChildren && isExpanded && !isCollapsed && (
-                                        <div className="ml-5 pl-2.5 border-l-2 border-amber-500/30 dark:border-amber-500/20 space-y-1 pt-0.5">
+                                        <div className="ml-5 pl-2.5 border-l-2 themed-submenu-border space-y-1 pt-0.5">
                                             {item.children.map((child) => {
                                                 const ChildIcon = getMenuIconComponent(child);
                                                 const childSection = resolveSectionFromMenu(child);
@@ -505,7 +598,7 @@ export const DashboardPage = () => {
             {/* Main Content Area */}
             <main className="flex-1 flex flex-col overflow-hidden bg-transparent">
                 <header 
-                    className="themed-header-bg h-16 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shrink-0 transition-all"
+                    className="themed-header-bg h-11 flex items-center justify-between px-3 sm:px-4 sticky top-0 z-30 shrink-0 transition-all"
                     style={!isDark ? {
                         background: 'linear-gradient(90deg, color-mix(in srgb, var(--grad-primary-from, #f97316) 10%, #ffffff) 0%, #ffffff 48%, color-mix(in srgb, var(--grad-primary-to, #ea580c) 8%, #ffffff) 100%)',
                         backdropFilter: 'blur(20px)',
@@ -522,12 +615,9 @@ export const DashboardPage = () => {
                             <Menu className="w-4 h-4" />
                         </button>
                         <div>
-                            <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+                            <h1 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                                 {activeMenuTitle}
                             </h1>
-                            <p className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                                Welcome back, {userName}! Here's what's happening at {companyName} today.
-                            </p>
                         </div>
                     </div>
 
@@ -543,30 +633,35 @@ export const DashboardPage = () => {
                     </div>
 
                     <div className="flex items-center gap-2.5 sm:gap-3">
-                        {/* Financial Year / Branch Switcher */}
-                        {authContext?.available_branches && authContext.available_branches.length > 1 ? (
-                            <div className="flex items-center gap-1.5 min-w-[170px]">
+                        {/* Global Active Branch Switcher */}
+                        {(canAccessAllBranches || availableBranches.length > 1) ? (
+                            <div className="flex items-center gap-1.5 min-w-[190px]">
                                 <SearchableSelect
-                                    options={authContext.available_branches.map(b => ({
-                                        value: b.id,
-                                        label: b.name
-                                    }))}
-                                    value={authContext.branch?.id || localStorage.getItem('active_branch_id') || ''}
+                                    options={[
+                                        ...(canAccessAllBranches
+                                            ? [{ value: 'ALL', label: 'All Branches (Consolidated)' }]
+                                            : []),
+                                        ...availableBranches.map((b) => ({
+                                            value: String(b.id),
+                                            label: `${b.branchName || b.name}${b.isMainBranch ? ' (HQ)' : ''}`
+                                        }))
+                                    ]}
+                                    value={activeBranchId ? String(activeBranchId) : (canAccessAllBranches ? 'ALL' : '')}
                                     onChange={(val) => {
-                                        if (val) {
-                                            localStorage.setItem('active_branch_id', val);
-                                            window.location.reload();
-                                        }
+                                        if (val) handleSwitchBranch(val);
                                     }}
+                                    disabled={switchingBranch}
                                     placeholder="Select Branch"
                                     searchPlaceholder="Search branch..."
-                                    className="!w-auto min-w-[150px]"
+                                    className="!w-auto min-w-[180px]"
                                 />
                             </div>
                         ) : (
-                            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 glass-pill-dark rounded-xl text-xs font-bold text-slate-800 dark:text-amber-400 cursor-pointer shadow-2xs">
-                                <span>2026 - 2027</span>
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+                            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 glass-pill-dark rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs border border-slate-200/80 dark:border-white/10">
+                                <GitBranch className="w-3.5 h-3.5 text-orange-500" />
+                                <span className="truncate max-w-[160px]">
+                                    {activeBranch?.branchName || availableBranches[0]?.branchName || 'Head Office'}
+                                </span>
                             </div>
                         )}
 
@@ -576,10 +671,10 @@ export const DashboardPage = () => {
                         {/* Notification Bell */}
                         <button
                             onClick={() => navigateToSection('announcements')}
-                            className="relative w-9 h-9 rounded-xl glass-pill-dark text-slate-600 dark:text-slate-300 hover:text-orange-500 flex items-center justify-center transition-all cursor-pointer"
+                            className="relative w-7 h-7 rounded-lg glass-pill-dark text-slate-600 dark:text-slate-300 hover:text-orange-500 flex items-center justify-center transition-all cursor-pointer"
                             title="Announcements & Notices"
                         >
-                            <Bell className="w-4 h-4" />
+                            <Bell className="w-3.5 h-3.5" />
                             {stats.announcementCount > 0 && (
                                 <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white font-black text-[9px] flex items-center justify-center shadow-xs">
                                     {stats.announcementCount}
@@ -591,9 +686,16 @@ export const DashboardPage = () => {
                         <div className="relative" ref={profileMenuRef}>
                             <button
                                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                                className="flex items-center gap-2 pl-1 pr-2.5 py-1 glass-pill-dark rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all cursor-pointer"
+                                className="flex items-center gap-2 pl-1 pr-2.5 py-0.5 glass-pill-dark rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all cursor-pointer"
+                                title={userName}
                             >
-                                <div className="themed-avatar-ring w-8 h-8 rounded-full text-white font-black flex items-center justify-center text-xs shrink-0 transition-all duration-300 overflow-hidden">
+                                <div 
+                                    className="w-7 h-7 rounded-full text-white font-black flex items-center justify-center text-xs shrink-0 transition-all duration-300 overflow-hidden shadow-xs ring-2"
+                                    style={{
+                                        background: `linear-gradient(135deg, ${currentThemeConfig.gradientFrom} 0%, ${currentThemeConfig.gradientTo} 100%)`,
+                                        borderColor: currentThemeConfig.primary
+                                    }}
+                                >
                                     {userAvatar ? (
                                         <img src={userAvatar} alt={userName} className="w-full h-full object-cover rounded-full" />
                                     ) : (
@@ -666,19 +768,44 @@ export const DashboardPage = () => {
                 </header>
 
                 {/* Main Content Area */}
-                <div className={`flex-1 ${['plans', 'users', 'groups', 'roles', 'group-permissions', 'user-permissions'].includes(activeSection) ? 'overflow-hidden flex flex-col p-2 sm:p-2.5' : 'overflow-y-auto p-2.5 sm:p-3.5'} custom-scrollbar`}>
+                <div
+                    key={`branch-ctx-${branchVersion}`}
+                    className={`flex-1 ${['plans', 'membership-plans', 'create-plan', 'edit-plan', 'users', 'user-master', 'users-and-roles', 'groups', 'user-groups', 'roles', 'group-permissions', 'user-permissions', 'branch-permissions', 'branches', 'announcements', 'workouts', 'workout-plans', 'workout-templates', 'exercise-library', 'exercises', 'tax-master', 'taxes', 'client-members', 'member-master', 'client-member', 'my-plan', 'subscription'].includes(activeSection) ? 'overflow-hidden flex flex-col px-2.5 pt-2.5 pb-0 sm:px-3 sm:pt-3 sm:pb-0' : 'overflow-y-auto p-2.5 sm:p-3.5'} custom-scrollbar`}
+                >
+                    {subscription && !requiresPayment && (subscription.inGracePeriod || (subscription.daysRemaining !== null && subscription.daysRemaining <= 7)) && activeSection !== 'my-plan' && (
+                        <div className={`mb-2.5 px-4 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs font-semibold shrink-0 ${
+                            subscription.inGracePeriod
+                                ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
+                                : 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'
+                        }`}>
+                            <span>
+                                {subscription.inGracePeriod
+                                    ? `Grace Period Active: Your subscription expired. ${subscription.graceDaysRemaining} day(s) remaining before operational modules lock.`
+                                    : `Subscription Expiring Soon: ${subscription.daysRemaining} day(s) left on ${subscription.plan?.name || 'current plan'}.`}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => navigateToSection('my-plan', '/my-plan')}
+                                className="px-3 py-1 rounded-lg btn-theme-primary font-bold text-[11px] cursor-pointer"
+                            >
+                                Renew Plan
+                            </button>
+                        </div>
+                    )}
                     {renderActiveSectionContent()}
                 </div>
             </main>
 
 
             {/* Subscription Overlay */}
-            {requiresPayment && gymData && (
+            {requiresPayment && (companyData || gymData) && (
                 <SubscriptionOverlay 
-                    gym={gymData} 
+                    gym={gymData}
+                    company={companyData}
+                    subscription={subscription}
                     onPaymentSuccess={() => {
                         setRequiresPayment(false);
-                        window.location.reload();
+                        fetchDashboardData();
                     }}
                 />
             )}

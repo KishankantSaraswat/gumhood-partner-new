@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Attendance Settings Stylesheet
+   Matches executive reference card grid layout, clean toggle switches,
+   and QR code presentation with zero uppercase text transforms.
+   ========================================================================== */
+
+.attendance-settings-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+}
+
+/* Status & KPI Cards */
+.attendance-kpi-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    padding: 1rem 1.125rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+}
+
+.dark .attendance-kpi-card {
+    background: rgba(18, 22, 34, 0.95);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.4);
+}
+
+.attendance-kpi-card:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.04);
+}
+
+.dark .attendance-kpi-card:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.attendance-kpi-icon-wrapper {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Card Container */
+.settings-panel-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 1.25rem 1.35rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: all 0.15s ease;
+}
+
+.dark .settings-panel-card {
+    background: rgba(18, 22, 34, 0.95);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.5);
+}
+
+/* Modern Toggle Switch */
+.settings-toggle-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 2.375rem;
+    height: 1.3125rem;
+    border-radius: 9999px;
+    background-color: #cbd5e1;
+    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.dark .settings-toggle-switch {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.settings-toggle-switch.is-active {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+}
+
+.settings-toggle-knob {
+    position: absolute;
+    left: 2px;
+    width: 1.0625rem;
+    height: 1.0625rem;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.settings-toggle-switch.is-active .settings-toggle-knob {
+    transform: translateX(1.0625rem);
+}
+
+/* QR Card Wrapper */
+.settings-qr-frame {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 1.25rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.dark .settings-qr-frame {
+    background: rgba(18, 22, 34, 0.95);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Regenerate QR Orange Gradient Button */
+.btn-regenerate-qr {
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+    transition: all 0.15s ease;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
+.btn-regenerate-qr:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.35);
+}
+
+.btn-regenerate-qr:active {
+    transform: translateY(0);
+}

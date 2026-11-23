@@ -44,7 +44,8 @@ const handleUnauthorized = () => {
         'active_gym_id',
         'gym_id',
         'active_branch_id',
-        'branch_id'
+        'branch_id',
+        'available_branches'
     ];
     authKeys.forEach((key) => localStorage.removeItem(key));
 
@@ -66,6 +67,13 @@ const handleForbidden = (data) => {
     if (now - lastForbiddenNotice < 3000) return;
     lastForbiddenNotice = now;
 
+    if (data?.code === 'PLAN_QUOTA_EXCEEDED' || data?.code === 'PLAN_FEATURE_LOCKED') {
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('plan:quota-exceeded', { detail: data }));
+        }
+        return;
+    }
+
     const message = data?.message || "Access denied: Admin privileges required. Client company users cannot access the admin portal.";
     console.warn('⛔ Access Restricted (403 Forbidden):', message);
 
@@ -80,6 +88,39 @@ const handleForbidden = (data) => {
     }
 };
 
+const throwApiError = (response, data, fallbackMsg = 'Something went wrong') => {
+    if (response.status === 401) {
+        handleUnauthorized();
+    } else if (response.status === 402 || data?.requiresPayment) {
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('subscription:required', { detail: data }));
+        }
+    } else if (response.status === 403) {
+        handleForbidden(data);
+    }
+    const error = new Error(data?.message || fallbackMsg);
+    error.status = response.status;
+    error.response = data;
+    error.data = data;
+    throw error;
+};
+
+const resolveStoredCompanyId = (gymId) => {
+    let companyId = localStorage.getItem('active_company_id') || '';
+    if (!companyId) {
+        try {
+            const rawCompany = localStorage.getItem('client_company') || localStorage.getItem('company');
+            if (rawCompany) {
+                const parsedCompany = JSON.parse(rawCompany);
+                companyId = parsedCompany?.id || parsedCompany?.companyId || '';
+            }
+        } catch {
+            companyId = '';
+        }
+    }
+    return companyId || gymId || '';
+};
+
 const getHeaders = (token) => {
     const headers = {
         'Content-Type': 'application/json',
@@ -88,8 +129,12 @@ const getHeaders = (token) => {
     if (token) headers['Authorization'] = `Bearer ${token}`;
     const gymId = localStorage.getItem('active_gym_id');
     const branchId = localStorage.getItem('active_branch_id');
+    const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
     if (gymId) headers['x-gym-id'] = gymId;
-    
+    if (!isAdminPath) {
+        const companyId = resolveStoredCompanyId(gymId);
+        if (companyId) headers['x-company-id'] = String(companyId);
+    }
     if (branchId) headers['x-branch-id'] = branchId;
     return headers;
 };
@@ -127,16 +172,7 @@ const api = {
         }
 
         if (!response.ok) {
-            if (response.status === 401) {
-                handleUnauthorized();
-            } else if (response.status === 403) {
-                handleForbidden(data);
-            }
-            const error = new Error(data.message || 'Something went wrong');
-            error.status = response.status;
-            error.response = data;
-            error.data = data;
-            throw error;
+            throwApiError(response, data);
         }
         return data;
     },
@@ -160,16 +196,7 @@ const api = {
         }
 
         if (!response.ok) {
-            if (response.status === 401) {
-                handleUnauthorized();
-            } else if (response.status === 403) {
-                handleForbidden(data);
-            }
-            const error = new Error(data.message || 'Something went wrong');
-            error.status = response.status;
-            error.response = data;
-            error.data = data;
-            throw error;
+            throwApiError(response, data);
         }
         return data;
     },
@@ -193,16 +220,7 @@ const api = {
         }
 
         if (!response.ok) {
-            if (response.status === 401) {
-                handleUnauthorized();
-            } else if (response.status === 403) {
-                handleForbidden(data);
-            }
-            const error = new Error(data.message || 'Something went wrong');
-            error.status = response.status;
-            error.response = data;
-            error.data = data;
-            throw error;
+            throwApiError(response, data);
         }
         return data;
     },
@@ -226,16 +244,7 @@ const api = {
         }
 
         if (!response.ok) {
-            if (response.status === 401) {
-                handleUnauthorized();
-            } else if (response.status === 403) {
-                handleForbidden(data);
-            }
-            const error = new Error(data.message || 'Something went wrong');
-            error.status = response.status;
-            error.response = data;
-            error.data = data;
-            throw error;
+            throwApiError(response, data);
         }
         return data;
     },
@@ -269,14 +278,7 @@ const api = {
         }
 
         if (!response.ok) {
-            if (response.status === 401) {
-                handleUnauthorized();
-            }
-            const error = new Error(data.message || 'Upload failed');
-            error.status = response.status;
-            error.response = data;
-            error.data = data;
-            throw error;
+            throwApiError(response, data, 'Upload failed');
         }
         return data;
     }

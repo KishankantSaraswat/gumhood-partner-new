@@ -1,12 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import api from '@/common/utils/api';
-import { Shield, Lock, Hourglass, Check, ArrowRight, Loader2, Info } from 'lucide-react';
+import { Shield, Lock, Hourglass, Check, Loader2, ExternalLink, CreditCard, AlertTriangle } from 'lucide-react';
+import billingService from '../../../services/billing.service';
 
-const SubscriptionOverlay = ({ gym, onPaymentSuccess }) => {
-    const [loading, setLoading] = useState(false);
+const formatCurrency = (val) => `₹${Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+const SubscriptionOverlay = ({ gym, company, subscription: initialSub, onPaymentSuccess }) => {
+    const [loading, setLoading] = useState(true);
+    const [paying, setPaying] = useState(false);
+    const [verifying, setVerifying] = useState(false);
     const [error, setError] = useState(null);
 
-    // Prevent body scroll when overlay is open
+    const [subData, setSubData] = useState(initialSub || null);
+    const [plans, setPlans] = useState([]);
+    const [selectedPlanId, setSelectedPlanId] = useState(initialSub?.plan?.id || '');
+    const [platformGateway, setPlatformGateway] = useState({ configured: false });
+    const [preview, setPreview] = useState(null);
+    const [checkoutData, setCheckoutData] = useState(null);
+
     useEffect(() => {
         const originalStyle = window.getComputedStyle(document.body).overflow;
         document.body.style.overflow = 'hidden';
@@ -15,165 +25,256 @@ const SubscriptionOverlay = ({ gym, onPaymentSuccess }) => {
         };
     }, []);
 
-    const handlePayment = async () => {
-        setLoading(true);
+    useEffect(() => {
+        let mounted = true;
+        const load = async () => {
+            setLoading(true);
+            try {
+                const res = await billingService.getOverview();
+                if (!mounted) return;
+                setSubData(res.subscription || initialSub || null);
+                setPlans(res.availablePlans || []);
+                setPlatformGateway(res.platformGateway || { configured: false });
+
+                const defaultId = res.subscription?.plan?.id || res.availablePlans?.[0]?.id || '';
+                setSelectedPlanId(defaultId);
+                if (defaultId) {
+                    const prevRes = await billingService.previewPlanAction({
+                        targetPlanId: defaultId,
+                        actionType: res.subscription?.plan?.id === defaultId ? 'renew' : 'new',
+                        cycles: 1
+                    });
+                    if (mounted) setPreview(prevRes.preview || null);
+                }
+            } catch (err) {
+                if (mounted) setError(err.message || 'Unable to load subscription billing details.');
+            } finally {
+                if (mounted) setLoading(false);
+            }
+        };
+        load();
+        return () => { mounted = false; };
+    }, [initialSub]);
+
+    const handleSelectPlan = async (planId) => {
+        setSelectedPlanId(planId);
+        setCheckoutData(null);
         setError(null);
         try {
-            const { order, key } = await api.post('/partner-subscription/create-order');
-            
-            const options = {
-                key,
-                amount: order.amount,
-                currency: order.currency,
-                name: "GymsHood Partner",
-                description: `Subscription for ${gym.name}`,
-                order_id: order.id,
-                handler: async (response) => {
-                    setLoading(true);
-                    try {
-                        await api.post('/partner-subscription/verify-payment', {
-                            razorpay_order_id: response.razorpay_order_id,
-                            razorpay_payment_id: response.razorpay_payment_id,
-                            razorpay_signature: response.razorpay_signature
-                        });
-                        onPaymentSuccess();
-                    } catch (err) {
-                        setError("Payment verification failed. Please contact support.");
-                    } finally {
-                        setLoading(false);
-                    }
-                },
-                prefill: {
-                    name: (gym.contactEmail || 'partner@gymshood.com').split('@')[0],
-                    email: gym.contactEmail || '',
-                    contact: gym.phone || ''
-                },
-                theme: {
-                    color: "#4f46e5"
-                }
-            };
-
-            const rzp = new window.Razorpay(options);
-            rzp.on('payment.failed', function (response) {
-                setError(response.error.description);
-                setLoading(false);
+            const actionType = subData?.plan?.id === planId ? 'renew' : (subData?.plan?.id ? 'upgrade' : 'new');
+            const prevRes = await billingService.previewPlanAction({
+                targetPlanId: planId,
+                actionType,
+                cycles: 1
             });
-            rzp.open();
+            setPreview(prevRes.preview || null);
         } catch (err) {
-            console.error('Payment initialization failed:', err);
             setError(err.message);
-            setLoading(false);
         }
     };
 
-    const isExpired = gym.subscriptionStatus === 'expired';
+    const verifyPayment = async (payload) => {
+        setVerifying(true);
+        setError(null);
+        try {
+            await billingService.verifyCheckout(payload);
+            if (onPaymentSuccess) onPaymentSuccess();
+        } catch (err) {
+            setError(err.message || 'Payment not confirmed yet. Please wait a moment and try Verify again.');
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const handlePayNow = async () => {
+        if (!selectedPlanId) return;
+        setPaying(true);
+        setError(null);
+        try {
+            const actionType = subData?.plan?.id === selectedPlanId ? 'renew' : (subData?.plan?.id ? 'upgrade' : 'new');
+            const res = await billingService.initiateCheckout({
+                targetPlanId: selectedPlanId,
+                actionType,
+                cycles: 1
+            });
+
+            if (res.instantActivated) {
+                if (onPaymentSuccess) onPaymentSuccess();
+                return;
+            }
+
+            if (res.provider === 'razorpay' && res.keyId && window.Razorpay) {
+                const primaryHex = getComputedStyle(document.documentElement).getPropertyValue('--app-primary').trim() || '#f97316';
+                const rzp = new window.Razorpay({
+                    key: res.keyId,
+                    amount: Math.round(Number(res.amount) * 100),
+                    currency: res.currency || 'INR',
+                    name: 'AI GymOS Platform',
+                    description: `Subscription for ${company?.name || gym?.name || 'Partner'}`,
+                    order_id: res.gatewayOrderId,
+                    handler: async (response) => {
+                        await verifyPayment({
+                            transactionNo: res.transactionNo,
+                            gatewayOrderId: response.razorpay_order_id || res.gatewayOrderId,
+                            gatewayPaymentId: response.razorpay_payment_id,
+                            gatewaySignature: response.razorpay_signature
+                        });
+                    },
+                    theme: { color: primaryHex }
+                });
+                rzp.on('payment.failed', (errRes) => {
+                    setError(errRes?.error?.description || 'Payment failed');
+                });
+                rzp.open();
+            }
+
+            setCheckoutData(res);
+        } catch (err) {
+            setError(err.message || 'Could not initiate payment checkout.');
+        } finally {
+            setPaying(false);
+        }
+    };
+
+    const status = subData?.effectiveStatus || gym?.subscriptionStatus || 'expired';
+    const isExpired = status === 'expired';
+    const activePlan = plans.find((p) => p.id === selectedPlanId) || subData?.plan;
 
     return (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-slate-900/80 backdrop-blur-md animate-fade-in">
-            <div className="bg-white w-full max-w-4xl rounded-[2rem] shadow-2xl overflow-hidden animate-modal-in border border-slate-100 flex flex-col md:flex-row max-h-[90vh]">
-                
-                {/* Left Side: Brand & Status (2/5 on desktop) */}
-                <div className="md:w-2/5 bg-indigo-600 p-8 text-white relative flex flex-col items-center justify-center text-center">
-                    <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -mr-24 -mt-24 blur-3xl"></div>
-                    <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-400/20 rounded-full -ml-16 -mb-16 blur-2xl"></div>
-                    
-                    <div className="relative z-10">
-                        <div className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-6 mx-auto border border-white/30 shadow-xl">
-                            {isExpired ? <Hourglass className="w-8 h-8 text-white" /> : <Lock className="w-8 h-8 text-white" />}
-                        </div>
-                        <h2 className="text-2xl md:text-3xl font-black mb-3 tracking-tight leading-tight">
-                            {isExpired ? 'Subscription Expired' : 'Activation Required'}
-                        </h2>
-                        <p className="text-indigo-100 font-medium text-sm md:text-base max-w-[240px] mx-auto opacity-90">
-                            {isExpired 
-                                ? 'Maintain your business growth' 
-                                : 'Unlock full potential of your business'} by activating your partner plan.
-                        </p>
+        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md">
+            <div className="bg-white dark:bg-[#121622] w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-white/10 flex flex-col md:flex-row max-h-[90vh]">
+                {/* Left Brand Panel */}
+                <div className="md:w-2/5 bg-theme-gradient p-8 text-white flex flex-col items-center justify-center text-center">
+                    <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mb-5 border border-white/30">
+                        {isExpired ? <Hourglass className="w-7 h-7 text-white" /> : <Lock className="w-7 h-7 text-white" />}
                     </div>
-                    
-                    <div className="mt-8 relative z-10 hidden md:block">
-                        <div className="flex items-center gap-2 text-indigo-200 text-xs font-bold tracking-widest">
-                            <Shield className="w-4 h-4" />
-                            Secure Partnership
-                        </div>
+                    <h2 className="text-2xl font-black mb-2">
+                        {status === 'pending_payment'
+                            ? 'Activation Payment Due'
+                            : status === 'suspended'
+                                ? 'Account Suspended'
+                                : 'Subscription Expired'}
+                    </h2>
+                    <p className="text-white/85 text-xs leading-relaxed max-w-[240px]">
+                        {company?.name || gym?.name || 'Your gym'} requires an active SaaS plan to resume operational modules.
+                    </p>
+                    <div className="mt-6 flex items-center gap-2 text-white/75 text-[11px] font-bold">
+                        <Shield className="w-4 h-4" />
+                        <span>AI GymOS Platform Billing</span>
                     </div>
                 </div>
 
-                {/* Right Side: Plan & Action (3/5 on desktop) */}
-                <div className="md:w-3/5 p-6 md:p-10 flex flex-col overflow-y-auto">
-                    <div className="flex-1">
-                        <div className="flex items-center justify-between mb-6">
+                {/* Right Checkout Panel */}
+                <div className="md:w-3/5 p-6 sm:p-8 flex flex-col overflow-y-auto space-y-4">
+                    {loading ? (
+                        <div className="py-16 text-center text-slate-400 text-xs">
+                            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-theme-primary" />
+                            Loading your subscription details...
+                        </div>
+                    ) : (
+                        <>
                             <div>
-                                <span className="text-slate-400 font-bold text-[10px] tracking-widest block mb-1">Plan Assigned</span>
-                                <h3 className="text-xl font-bold text-slate-800">Growth Partner Plan</h3>
-                            </div>
-                            <span className="bg-indigo-100 text-indigo-600 text-[10px] font-black px-3 py-1 rounded-full tracking-wider">Recommended</span>
-                        </div>
-
-                        <div className="bg-slate-50 rounded-2xl p-5 mb-6 border border-slate-100 flex items-baseline gap-2">
-                             <div className="flex flex-col">
-                                <span className="text-3xl font-black text-slate-900">₹{gym.assignedPlan?.price}</span>
-                                <span className="text-slate-400 font-bold text-[10px] tracking-tighter">for {gym.assignedPlan?.duration} Days Access</span>
-                             </div>
-                             <div className="ml-auto bg-green-100 text-green-700 px-2 py-1 rounded-md text-[10px] font-bold">GST INCLUDED</div>
-                        </div>
-
-                        <div className="space-y-4 mb-8">
-                            <p className="text-slate-500 font-bold text-[10px] tracking-widest flex items-center gap-2">
-                                <Info className="w-3 h-3" /> Included Features
-                            </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {[
-                                    'Analytics Dashboard',
-                                    'Plan Management',
-                                    'QR Attendance',
-                                    'Revenue Reports'
-                                ].map((feature, i) => (
-                                    <div key={i} className="flex items-center gap-3 text-xs font-bold text-slate-600 bg-white border border-slate-50 p-3 rounded-xl shadow-sm">
-                                        <div className="w-5 h-5 rounded-md bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
-                                            <Check className="w-3 h-3" />
-                                        </div>
-                                        <span>{feature}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {error && (
-                            <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-xs font-bold flex items-center gap-3 animate-shake">
-                                <div className="p-1 bg-red-100 rounded-full">
-                                    <Info className="w-4 h-4" />
+                                <span className="text-[11px] font-bold text-slate-400 block mb-1">Select Plan to Activate / Renew</span>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    {plans.map((p) => (
+                                        <button
+                                            key={p.id}
+                                            type="button"
+                                            onClick={() => handleSelectPlan(p.id)}
+                                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                                                selectedPlanId === p.id
+                                                    ? 'border-theme-primary bg-theme-light'
+                                                    : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+                                            }`}
+                                        >
+                                            <div className="font-bold text-xs text-slate-900 dark:text-white">{p.name}</div>
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                                {formatCurrency(p.pricing?.totalPayable ?? p.price)} / {p.duration}d
+                                            </div>
+                                        </button>
+                                    ))}
                                 </div>
-                                <span>{error}</span>
                             </div>
-                        )}
-                    </div>
 
-                    <div className="mt-auto pt-6 border-t border-slate-100">
-                        <button
-                            onClick={handlePayment}
-                            disabled={loading}
-                            className="w-full bg-slate-900 text-white h-14 rounded-xl font-black text-xs tracking-widest hover:bg-slate-800 active:scale-[0.98] transition-all flex items-center justify-center gap-3 group disabled:opacity-70 disabled:pointer-events-none shadow-xl shadow-slate-200"
-                        >
-                            {loading ? (
-                                <>
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                    <span>Processing...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span>Activate Partner Portal</span>
-                                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                                </>
+                            {activePlan && preview && (
+                                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 space-y-1.5 text-xs">
+                                    <div className="flex justify-between font-bold text-slate-900 dark:text-white">
+                                        <span>{activePlan.name} ({preview.totalDays} days)</span>
+                                        <span>{formatCurrency(preview.baseAmount)}</span>
+                                    </div>
+                                    <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                                        <span>GST ({preview.taxPercent}%)</span>
+                                        <span>{formatCurrency(preview.taxAmount)}</span>
+                                    </div>
+                                    <div className="flex justify-between pt-1.5 border-t border-slate-200 dark:border-white/10 text-base font-black text-slate-900 dark:text-white">
+                                        <span>Net Payable</span>
+                                        <span className="text-theme-primary">{formatCurrency(preview.netPayable)}</span>
+                                    </div>
+                                </div>
                             )}
-                        </button>
-                        
-                        <div className="flex items-center justify-center gap-4 mt-6 opacity-50">
-                             <p className="text-[9px] font-bold text-slate-400 tracking-widest leading-none">
-                                SECURE END-TO-END PAYMENT
-                             </p>
-                        </div>
-                    </div>
+
+                            {!platformGateway?.configured && (
+                                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2">
+                                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                                    <span>Online payment gateway is not configured by Platform Admin yet. Please pay via bank/UPI and ask Admin to activate your plan.</span>
+                                </div>
+                            )}
+
+                            {checkoutData && !checkoutData.instantActivated && (
+                                <div className="p-4 rounded-xl border border-theme-light bg-theme-light text-center space-y-3 text-xs">
+                                    <p className="font-bold text-theme-primary">
+                                        Order Created • {checkoutData.transactionNo}
+                                    </p>
+                                    {checkoutData.qrCode && (
+                                        <img src={checkoutData.qrCode} alt="Payment QR" className="w-36 h-36 mx-auto rounded-xl bg-white p-1 border border-slate-200" />
+                                    )}
+                                    <div className="flex flex-wrap justify-center gap-2">
+                                        {checkoutData.paymentLink && (
+                                            <a
+                                                href={checkoutData.paymentLink}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl btn-theme-primary font-bold"
+                                            >
+                                                <span>Pay Online</span>
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                            </a>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => verifyPayment({
+                                                transactionNo: checkoutData.transactionNo,
+                                                gatewayOrderId: checkoutData.gatewayOrderId
+                                            })}
+                                            disabled={verifying}
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer transition-colors"
+                                        >
+                                            <Check className="w-3.5 h-3.5" />
+                                            <span>{verifying ? 'Verifying...' : "I've Paid — Verify Now"}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {error && (
+                                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 text-rose-600 text-xs font-semibold">
+                                    {error}
+                                </div>
+                            )}
+
+                            <div className="mt-auto pt-3 border-t border-slate-100 dark:border-white/10 flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={handlePayNow}
+                                    disabled={paying || !selectedPlanId || !platformGateway?.configured || status === 'suspended'}
+                                    className="w-full py-3 rounded-xl btn-theme-primary font-bold text-xs inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                                >
+                                    <CreditCard className="w-4 h-4" />
+                                    <span>{paying ? 'Creating Payment Order...' : `Pay ${formatCurrency(preview?.netPayable)} & Activate Plan`}</span>
+                                </button>
+                            </div>
+                        </>
+                    )}
                 </div>
             </div>
         </div>

@@ -111,16 +111,17 @@ export const useClientGroupPermissionsLogic = ({ initialGroupId } = {}) => {
             };
             collectPageIds(effectiveMenus);
 
-            // Overlay database rights (supports both camelCase and snake_case)
+            // Overlay database rights (supports effectiveRights, groupRights, camelCase and snake_case)
             if (Array.isArray(rightsList)) {
                 rightsList.forEach(r => {
                     const pid = String(r.pageId || r.page_id || r.id);
+                    const source = r.groupRights || r.effectiveRights || r;
                     rightsMap[pid] = {
-                        view: Boolean(r.viewRight ?? r.view_right ?? r.view),
-                        add: Boolean(r.addRight ?? r.add_right ?? r.add),
-                        edit: Boolean(r.editRight ?? r.edit_right ?? r.edit),
-                        delete: Boolean(r.deleteRight ?? r.delete_right ?? r.delete),
-                        excel: Boolean(r.excelRight ?? r.excel_right ?? r.excel),
+                        view: Boolean(source.viewRight ?? source.view_right ?? source.view ?? r.viewRight ?? r.view_right ?? r.view),
+                        add: Boolean(source.addRight ?? source.add_right ?? source.add ?? r.addRight ?? r.add_right ?? r.add),
+                        edit: Boolean(source.editRight ?? source.edit_right ?? source.edit ?? r.editRight ?? r.edit_right ?? r.edit),
+                        delete: Boolean(source.deleteRight ?? source.delete_right ?? source.delete ?? r.deleteRight ?? r.delete_right ?? r.delete),
+                        excel: Boolean(source.excelRight ?? source.excel_right ?? source.excel ?? r.excelRight ?? r.excel_right ?? r.excel),
                         companyAllowed: r.companyAllowed !== false
                     };
                 });

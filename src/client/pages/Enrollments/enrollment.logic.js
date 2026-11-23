@@ -250,7 +250,7 @@ export const useClientEnrollmentLogic = () => {
             if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
                 backendList = data.data.map(item => ({
                     id: item.id || `REQ-${Math.floor(Math.random() * 9000 + 1000)}`,
-                    referenceId: item.referenceId || `CASH-REC-${item.id?.substring(0, 6) || 'GEN'}`,
+                    referenceId: item.referenceId || `CASH-REC-${String(item.id || '').substring(0, 6) || 'GEN'}`,
                     status: item.status || 'pending',
                     amount: Number(item.amount || item.metadata?.planId?.price || 0),
                     paymentMethod: item.paymentMethod || 'cash',

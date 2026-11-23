@@ -1,6 +1,6 @@
 import React from 'react';
-import { Mail, Lock, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
-import { AnimatedTabs, ConfirmDialog } from '../../../common';
+import { Mail, Lock, Eye, EyeOff, Loader2, ShieldCheck, RefreshCw } from 'lucide-react';
+import { AnimatedTabs, ConfirmDialog, OtpInput } from '../../../common';
 import { useAdminLoginLogic, ADMIN_AUTH_TABS } from './login.logic';
 
 /**
@@ -78,7 +78,7 @@ export const AdminLoginPage = () => {
                                     <input
                                         type="text"
                                         autoComplete="username"
-                                        placeholder="admin@gymshood.com"
+                                        placeholder="Enter admin username or email"
                                         required
                                         value={formData.email}
                                         onChange={(e) => handleInputChange('email', e.target.value)}
@@ -99,7 +99,7 @@ export const AdminLoginPage = () => {
                                     <input
                                         type={showPassword ? 'text' : 'password'}
                                         autoComplete="current-password"
-                                        placeholder="••••••••••••"
+                                        placeholder="Enter your master password"
                                         required
                                         value={formData.password}
                                         onChange={(e) => handleInputChange('password', e.target.value)}
@@ -146,7 +146,7 @@ export const AdminLoginPage = () => {
                                     </div>
                                     <input
                                         type="email"
-                                        placeholder="admin@gymshood.com"
+                                        placeholder="Enter your administrator email"
                                         required
                                         value={formData.email}
                                         onChange={(e) => handleInputChange('email', e.target.value)}
@@ -157,32 +157,33 @@ export const AdminLoginPage = () => {
                             </div>
 
                             {otpSent && (
-                                <div className="animate-fade-in">
+                                <div className="animate-fade-in space-y-2">
                                     <label className="form-label">
                                         6-Digit Security OTP <span className="form-label-required">*</span>
                                     </label>
-                                    <div className="form-input-wrapper">
-                                        <div className="form-input-icon">
-                                            <Lock className="w-4 h-4" />
-                                        </div>
-                                        <input
-                                            type="text"
-                                            maxLength={6}
-                                            placeholder="123456"
-                                            required
-                                            value={formData.otp}
-                                            onChange={(e) => handleInputChange('otp', e.target.value)}
-                                            disabled={loading}
-                                            className="form-input form-input-otp"
-                                        />
-                                    </div>
-                                    <div className="mt-2 text-right">
+                                    <OtpInput
+                                        length={6}
+                                        value={formData.otp}
+                                        onChange={(val) => handleInputChange('otp', val)}
+                                        disabled={loading}
+                                        autoFocus
+                                    />
+                                    <div className="pt-1 flex items-center justify-between text-xs">
                                         <button
                                             type="button"
                                             onClick={() => setOtpSent(false)}
-                                            className="text-xs text-orange-600 hover:underline"
+                                            className="text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
                                         >
-                                            Change email or resend?
+                                            Change email
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleSendOtp}
+                                            disabled={loading}
+                                            className="text-orange-600 hover:text-orange-700 font-bold hover:underline cursor-pointer flex items-center gap-1"
+                                        >
+                                            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+                                            <span>Resend OTP</span>
                                         </button>
                                     </div>
                                 </div>

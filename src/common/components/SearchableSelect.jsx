@@ -81,9 +81,12 @@ export function SearchableSelect({
   const calculatePosition = () => {
     if (!wrapperRef.current) return;
     const rect = wrapperRef.current.getBoundingClientRect();
-    const dropdownHeight = 260; // Max expected height
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const shouldFlip = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+    const maxDropdownHeight = 256;
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const shouldFlip = spaceBelow < Math.min(maxDropdownHeight, 200) && spaceAbove > spaceBelow;
+    const availableHeight = Math.max(120, Math.min(maxDropdownHeight, shouldFlip ? spaceAbove : spaceBelow));
+    const clampedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8));
 
     if (disablePortal) {
       setDropdownStyles({
@@ -92,14 +95,27 @@ export function SearchableSelect({
         bottom: shouldFlip ? "calc(100% + 4px)" : "auto",
         left: 0,
         width: "100%",
+        maxHeight: `${availableHeight}px`,
+        zIndex: 99999,
+      });
+    } else if (shouldFlip) {
+      setDropdownStyles({
+        position: "fixed",
+        top: "auto",
+        bottom: `${Math.max(8, window.innerHeight - rect.top + 4)}px`,
+        left: clampedLeft,
+        width: rect.width,
+        maxHeight: `${availableHeight}px`,
         zIndex: 99999,
       });
     } else {
       setDropdownStyles({
         position: "fixed",
-        top: shouldFlip ? rect.top - dropdownHeight - 4 : rect.bottom + 4,
-        left: rect.left,
+        top: rect.bottom + 4,
+        bottom: "auto",
+        left: clampedLeft,
         width: rect.width,
+        maxHeight: `${availableHeight}px`,
         zIndex: 99999,
       });
     }
@@ -290,7 +306,7 @@ export function SearchableSelect({
           <div
             ref={menuRef}
             style={dropdownStyles}
-            className="font-sans text-xs bg-white dark:bg-[#1a1f2e] border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl max-h-64 flex flex-col overflow-hidden pointer-events-auto z-[99999] animate-scale-up"
+            className="font-sans text-xs bg-white dark:bg-[#1a1f2e] border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl min-h-0 flex flex-col overflow-hidden pointer-events-auto z-[99999] animate-scale-up"
           >
             {/* Search Input Field */}
             <div className="p-2 border-b border-slate-100 dark:border-white/10 sticky top-0 bg-white dark:bg-[#1a1f2e] z-10">
@@ -335,7 +351,7 @@ export function SearchableSelect({
             </div>
 
             {/* Options List */}
-            <div className="overflow-y-auto flex-1 p-1 max-h-48 custom-scrollbar">
+            <div className="min-h-0 flex-1 overflow-y-auto p-1 custom-scrollbar">
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((opt, idx) => {
                   const isSelected = String(opt.value) === String(value);

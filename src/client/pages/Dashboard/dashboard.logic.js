@@ -4,10 +4,16 @@ import {
     LayoutDashboard, UserCheck, Users, Dumbbell, Building2, ShieldCheck, 
     KeyRound, Layers, Wallet, Coins, TrendingUp, CheckCheck, Award, 
     BarChart3, Bell, Settings, FileText, Megaphone, CreditCard, Sparkles,
-    Calendar, MapPin, DollarSign, Activity, HelpCircle
+    Calendar, MapPin, DollarSign, Activity, HelpCircle, Percent, GitBranch
 } from 'lucide-react';
 import api from '@/common/utils/api';
+import { useAlert } from '@/context/AlertContext';
 import { clientAuthService } from '../../services/auth.service';
+import branchService, {
+    getStoredActiveBranchId,
+    getStoredAvailableBranches,
+    setStoredBranchSession
+} from '../../services/branch.service';
 
 export const DEFAULT_CLIENT_MENUS = [
     { id: 1, menuCode: 'DASHBOARD', menuName: 'Dashboard Overview', route: '/dashboard', icon: 'layout-dashboard', sortOrder: 1, children: [] },
@@ -42,6 +48,8 @@ export const SECTION_TITLES = {
     'user-groups': 'Roles & User Groups Master',
     'group-permissions': 'Group-Wise Permissions Matrix',
     'user-permissions': 'User-Level Permission Overrides',
+    'branches': 'Company Branches • Branch Master',
+    'branch-permissions': 'Branch-Wise User Permissions',
     'revenue': 'Revenue & Performance Analytics',
     'plans': 'Membership Plans & Packages',
     'create-plan': 'Create Membership Plan',
@@ -53,7 +61,31 @@ export const SECTION_TITLES = {
     'active-members': 'Active Membership Roster',
     'expiring-soon': 'Expiring Memberships',
     'client-members': 'Gym Member Directory • Member Master',
-    'member-master': 'Gym Member Directory • Member Master'
+    'member-master': 'Gym Member Directory • Member Master',
+    'attendance': 'Attendance Records & Access Logs',
+    'attendance-report': 'Attendance Analytics & Detailed Report',
+    'attendance-settings': 'Attendance Rules & Live QR Settings',
+    'financial-overview': 'Financial Overview',
+    'finance': 'Financial Overview',
+    'financial-management': 'Financial Overview',
+    'collections': 'Collections Management & Analytics',
+    'financial-collections': 'Collections Management & Analytics',
+    'collection-management': 'Collections Management & Analytics',
+    'invoices': 'Invoices & Receipts',
+    'receipts': 'Invoices & Receipts',
+    'financial-invoices': 'Invoices & Receipts',
+    'invoice-management': 'Invoices & Receipts',
+    'billing': 'Invoices & Receipts',
+    'accounting': 'Accounting & Reports',
+    'accounting-reports': 'Accounting & Reports',
+    'chart-of-accounts': 'Chart of Accounts',
+    'accounts': 'Chart of Accounts',
+    'tax-master': 'Tax Master',
+    'taxes': 'Tax Master',
+    'my-plan': 'My Plan & SaaS Billing',
+    'subscription': 'My Plan & SaaS Billing',
+    'exercise-library': 'Exercise Library • Workout Management',
+    'workouts': 'Workout Programs & Routines'
 };
 
 export const resolveSectionFromMenu = (menu) => {
@@ -62,7 +94,17 @@ export const resolveSectionFromMenu = (menu) => {
     const code = (menu.menuCode || menu.menu_code || '').toLowerCase().trim();
     const name = (menu.menuName || menu.menu_name || '').toLowerCase().trim();
 
+    if (route.includes('my-plan') || route.includes('/subscription') || code.includes('my_plan') || code.includes('client_my_plan') || name.includes('my plan')) return 'my-plan';
+
+    if (route.includes('collection') || code.includes('collection') || name.includes('collection')) return 'collections';
+    if (route.includes('tax-master') || route.includes('/taxes') || code.includes('tax_master') || code.includes('tax-master') || name === 'tax master') return 'tax-master';
+    if (route.includes('chart-of-accounts') || code.includes('chart-of-accounts') || code.includes('chart_of_accounts') || name === 'chart of accounts') return 'chart-of-accounts';
+    if (route.includes('accounting') || code.includes('accounting') || name.includes('accounting')) return 'accounting';
+    if (route.includes('financial-invoices') || route.includes('/invoices') || route.includes('/receipts') || code.includes('invoice') || code.includes('receipt') || name === 'invoices & receipts' || name === 'invoices' || name === 'receipts') return 'invoices';
+    if (route.includes('financial-overview') || route.includes('financial-management') || route.includes('financial') || route === '/finance' || code.includes('financial') || code.includes('finance') || name === 'financial overview' || name === 'financial management' || name === 'financial') return 'financial-overview';
     if (route.includes('dashboard') || route.includes('overview') || code.includes('dash') || name.includes('dashboard')) return 'overview';
+    if (route.includes('branch-permission') || code.includes('branch_permission') || code.includes('branch-permission') || name.includes('branch permission')) return 'branch-permissions';
+    if (route === '/branches' || route.endsWith('/branches') || code.includes('branch_master') || code === 'branches' || name.includes('branch master') || name === 'company branches') return 'branches';
     if (route.includes('profile') || route.includes('company') || route.includes('gym-profile') || code.includes('profile') || name.includes('profile')) return 'profile';
     if (code.includes('users_roles') || code.includes('users-and-roles') || route.includes('users-and-roles') || name === 'users & roles' || name === 'staff & roles') return 'users';
     if (route.includes('user-permission') || code.includes('user-permission')) return 'user-permissions';
@@ -72,7 +114,12 @@ export const resolveSectionFromMenu = (menu) => {
     if (route.includes('create-plan')) return 'create-plan';
     if (route.includes('edit-plan')) return 'edit-plan';
     if (route.includes('plan') || code.includes('plan') || name.includes('plan') || name.includes('membership')) return 'plans';
-    if (route.includes('revenue') || route.includes('report') || code.includes('revenue') || code.includes('report') || name.includes('revenue') || name.includes('analytics')) return 'revenue';
+    if (route.includes('financial-overview') || route.includes('finance') || route.includes('financial-management') || code.includes('finance') || code.includes('financial') || name.includes('financial') || name.includes('finance')) return 'financial-overview';
+    if (route.includes('attendance-settings') || code.includes('attendance-settings') || route.includes('attendance_settings')) return 'attendance-settings';
+    if (route.includes('attendance-report') || code.includes('attendance-report') || route.includes('attendance_report')) return 'attendance-report';
+    if (route.includes('attendance') || code.includes('attendance') || name.includes('attendance') || route.includes('checkin') || code.includes('checkin')) return 'attendance';
+    if (route.includes('exercise-library') || code.includes('exercise-library') || code.includes('exercise_library') || name.includes('exercise library') || route.includes('exercises')) return 'exercise-library';
+    if (route.includes('workout') || code.includes('workout') || name.includes('workout')) return 'workouts';
     if (route.includes('cash') || route.includes('enroll') || route.includes('request') || code.includes('cash') || code.includes('request') || name.includes('request')) return 'cash-payments';
     if (route.includes('member-master') || code.includes('members master') || code === 'member_master' || name.includes('member master')) return 'member-master';
     if (route.includes('active-member') || code.includes('active_member') || name.includes('active member')) return 'active-members';
@@ -115,10 +162,13 @@ export const resolveSectionFromPathname = (pathname, menus = []) => {
     }
 
     if (clean.endsWith('/profile')) return 'profile';
+    if (clean.endsWith('/branch-permissions')) return 'branch-permissions';
+    if (clean.endsWith('/branches')) return 'branches';
     if (clean.endsWith('/user-permissions')) return 'user-permissions';
     if (clean.endsWith('/group-permissions')) return 'group-permissions';
     if (clean.endsWith('/user-groups') || clean.endsWith('/groups') || clean.endsWith('/roles')) return 'user-groups';
     if (clean.endsWith('/users') || clean.endsWith('/staff') || clean.endsWith('/user-master')) return 'users';
+    if (clean.endsWith('/my-plan') || clean.endsWith('/subscription')) return 'my-plan';
     if (clean.endsWith('/plans')) return 'plans';
     if (clean.endsWith('/revenue') || clean.endsWith('/analytics') || clean.endsWith('/reports')) return 'revenue';
     if (clean.endsWith('/cash-payments') || clean.endsWith('/requests') || clean.endsWith('/enrollment-requests') || clean.endsWith('/enrollments')) return 'cash-payments';
@@ -128,6 +178,14 @@ export const resolveSectionFromPathname = (pathname, menus = []) => {
     if (clean.endsWith('/announcements')) return 'announcements';
     if (clean.endsWith('/payment-history') || clean.endsWith('/transactions')) return 'payment-history';
     if (clean.endsWith('/payment-contact')) return 'payment-contact';
+    if (clean.endsWith('/financial-overview') || clean.endsWith('/finance') || clean.endsWith('/financial-management')) return 'financial-overview';
+    if (clean.endsWith('/collections') || clean.endsWith('/financial-collections') || clean.endsWith('/collection-management')) return 'collections';
+    if (clean.endsWith('/invoices') || clean.endsWith('/receipts') || clean.endsWith('/financial-invoices') || clean.endsWith('/billing')) return 'invoices';
+    if (clean.endsWith('/accounting') || clean.endsWith('/accounting-reports') || clean.endsWith('/finance/accounting')) return 'accounting';
+    if (clean.endsWith('/tax-master') || clean.endsWith('/taxes')) return 'tax-master';
+    if (clean.endsWith('/chart-of-accounts') || clean.endsWith('/accounts')) return 'chart-of-accounts';
+    if (clean.endsWith('/exercise-library') || clean.endsWith('/exercises')) return 'exercise-library';
+    if (clean.endsWith('/workouts')) return 'workouts';
 
     return 'overview';
 };
@@ -245,15 +303,41 @@ export const ensureUsersSubmenus = (menus) => {
     });
 };
 
+export const ensureFinancialSubmenus = (menus) => {
+    if (!Array.isArray(menus)) return menus;
+    return menus.map(menu => {
+        const code = (menu.menuCode || menu.menu_code || '').toUpperCase();
+        const name = (menu.menuName || menu.menu_name || '').toUpperCase();
+        const isFinancialParent = code === 'FINANCIAL MANAGEMENT' || name === 'FINANCIAL MANAGEMENT';
+        if (isFinancialParent && Array.isArray(menu.children)) {
+            const hasTax = menu.children.some(c => {
+                const cc = (c.menuCode || c.menu_code || '').toUpperCase();
+                const cr = (c.route || '').toLowerCase();
+                return cc === 'TAX_MASTER' || cr.includes('tax-master');
+            });
+            if (!hasTax) {
+                return {
+                    ...menu,
+                    children: [
+                        ...menu.children,
+                        { id: 57, parentId: menu.id, menuCode: 'TAX_MASTER', menuName: 'Tax Master', route: '/tax-master', icon: 'percent', sortOrder: 56 }
+                    ]
+                };
+            }
+        }
+        return menu;
+    });
+};
+
 export const getStoredMenus = () => {
     try {
         const stored = localStorage.getItem('client_menus') || localStorage.getItem('menus');
         if (stored) {
             const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed) && parsed.length > 0) return ensureUsersSubmenus(parsed);
+            if (Array.isArray(parsed) && parsed.length > 0) return ensureFinancialSubmenus(ensureUsersSubmenus(parsed));
         }
     } catch (_) {}
-    return ensureUsersSubmenus(DEFAULT_CLIENT_MENUS);
+    return ensureFinancialSubmenus(ensureUsersSubmenus(DEFAULT_CLIENT_MENUS));
 };
 
 /**
@@ -262,6 +346,7 @@ export const getStoredMenus = () => {
 export function useClientDashboardLogic() {
     const navigate = useNavigate();
     const location = useLocation();
+    const { showAlert } = useAlert();
 
     // Stored Profiles & Context
     const [companyData, setCompanyData] = useState(() => getStoredCompany());
@@ -328,8 +413,21 @@ export function useClientDashboardLogic() {
     const [showPlanModal, setShowPlanModal] = useState(false);
     const [planModalData, setPlanModalData] = useState(null);
     const [requiresPayment, setRequiresPayment] = useState(false);
+    const [subscription, setSubscription] = useState(null);
     const [permissionTargetId, setPermissionTargetId] = useState(null);
+    const [permissionTargetBranchId, setPermissionTargetBranchId] = useState(null);
     const [authContext, setAuthContext] = useState(null);
+
+    // Multi-Branch Context State
+    const [availableBranches, setAvailableBranches] = useState(() => getStoredAvailableBranches());
+    const [activeBranchId, setActiveBranchId] = useState(() => getStoredActiveBranchId());
+    const [activeBranch, setActiveBranch] = useState(null);
+    const [canAccessAllBranches, setCanAccessAllBranches] = useState(() => {
+        const storedUser = getStoredUser();
+        return Boolean(storedUser?.isCompanyOwner || storedUser?.isSuperAdmin);
+    });
+    const [switchingBranch, setSwitchingBranch] = useState(false);
+    const [branchVersion, setBranchVersion] = useState(0);
 
     // Dashboard Data & Analytics
     const [gymData, setGymData] = useState(null);
@@ -428,6 +526,7 @@ export function useClientDashboardLogic() {
         const name = (menu.menuName || menu.menu_name || '').toLowerCase().trim();
 
         if (iconStr.includes('dash') || code.includes('dash') || name.includes('dashboard')) return LayoutDashboard;
+        if (iconStr.includes('branch') || code.includes('branch') || name.includes('branch')) return GitBranch;
         if (iconStr.includes('user-check') || iconStr.includes('member') || code.includes('member')) return UserCheck;
         if (iconStr.includes('user') || iconStr.includes('staff') || code.includes('user') || name.includes('staff')) return Users;
         if (iconStr.includes('dumbbell') || iconStr.includes('fitness')) return Dumbbell;
@@ -441,6 +540,7 @@ export function useClientDashboardLogic() {
         if (iconStr.includes('file') || iconStr.includes('invoice') || iconStr.includes('history')) return FileText;
         if (iconStr.includes('bar') || iconStr.includes('chart')) return BarChart3;
         if (iconStr.includes('credit') || iconStr.includes('payment')) return CreditCard;
+        if (iconStr.includes('percent') || iconStr.includes('tax') || code.includes('tax') || name.includes('tax')) return Percent;
         if (iconStr.includes('setting')) return Settings;
         return Layers;
     };
@@ -527,6 +627,10 @@ export function useClientDashboardLogic() {
                         resolvedUser = profileRes.user;
                         setUserData(profileRes.user);
                         localStorage.setItem('user', JSON.stringify(profileRes.user));
+                        const userTheme = profileRes.user.themeColor || profileRes.user.theme_color;
+                        if (userTheme) localStorage.setItem('gym_app_theme', userTheme);
+                        const userMode = profileRes.user.themeMode || profileRes.user.theme_mode;
+                        if (userMode) localStorage.setItem('gym_theme_mode', userMode);
                     }
                     if (profileRes.company) {
                         resolvedCompany = profileRes.company;
@@ -542,9 +646,37 @@ export function useClientDashboardLogic() {
                         localStorage.setItem('user_rights', JSON.stringify(profileRes.rights));
                     }
                     if (Array.isArray(profileRes.menus) && profileRes.menus.length > 0) {
-                        setClientMenus(profileRes.menus);
-                        localStorage.setItem('client_menus', JSON.stringify(profileRes.menus));
+                        const normalizedMenus = ensureFinancialSubmenus(ensureUsersSubmenus(profileRes.menus));
+                        setClientMenus(normalizedMenus);
+                        localStorage.setItem('client_menus', JSON.stringify(normalizedMenus));
                     }
+                    if (Array.isArray(profileRes.branches)) {
+                        setAvailableBranches(profileRes.branches);
+                    }
+                    if (profileRes.activeBranchId !== undefined && profileRes.activeBranchId !== null) {
+                        setActiveBranchId(String(profileRes.activeBranchId));
+                    }
+                    if (profileRes.activeBranch !== undefined) {
+                        setActiveBranch(profileRes.activeBranch);
+                    }
+                    if (profileRes.canAccessAllBranches !== undefined) {
+                        setCanAccessAllBranches(Boolean(profileRes.canAccessAllBranches));
+                    }
+                    if (profileRes.authContext) {
+                        setAuthContext(profileRes.authContext);
+                    }
+                    if (profileRes.subscription) {
+                        setSubscription(profileRes.subscription);
+                    }
+                    if (profileRes.requiresPayment || profileRes.subscription?.requiresPayment) {
+                        setRequiresPayment(true);
+                    } else {
+                        setRequiresPayment(false);
+                    }
+                    setStoredBranchSession({
+                        activeBranchId: profileRes.activeBranchId,
+                        branches: profileRes.branches
+                    });
                 }
             } catch (meErr) {
                 console.warn('Session refresh /me skipped or non-critical:', meErr.message);
@@ -570,7 +702,7 @@ export function useClientDashboardLogic() {
                 gymId: activeGymId,
                 name: resolvedCompany?.name || 'Partner Facility',
                 email: resolvedCompany?.email || resolvedUser?.email || '',
-                address: resolvedCompany?.address || 'Company Location',
+                address: resolvedCompany?.address || '',
                 phone: resolvedCompany?.mobile_no || resolvedUser?.phone || '',
                 companylogo: logoUrl,
                 backgroundImage: resolvedCompany?.backgroundImage ? getImageUrl(resolvedCompany.backgroundImage) : companyBackground,
@@ -579,13 +711,12 @@ export function useClientDashboardLogic() {
             };
             setGymData(companyGym);
 
-            // 2. Fetch Operational Context & Gym Stats
+            // 2. Fetch Operational Context & Real Gym Overview Stats
             try {
-                const [annRes, cashRes, statsRes, revRes, plansRes] = await Promise.allSettled([
+                const [annRes, cashRes, overviewRes, plansRes] = await Promise.allSettled([
                     api.get('/gymdb/announcements/gym'),
                     api.get('/gymdb/gym/pending-requests'),
-                    api.get(`/gymdb/dashboard/stats/${activeGymId}`),
-                    api.get(`/gymdb/dashboard/revenue/${activeGymId}`),
+                    api.get(`/gymdb/dashboard/overview/${activeGymId}`),
                     api.get(`/gymdb/plans/gym/${activeGymId}`)
                 ]);
 
@@ -598,29 +729,23 @@ export function useClientDashboardLogic() {
                     cashCount = cashRes.value.count || (Array.isArray(cashRes.value.data) ? cashRes.value.data.length : 0);
                 }
 
-                let activeMembers = 142;
-                if (statsRes.status === 'fulfilled' && statsRes.value?.success && statsRes.value.stats?.totalActiveMembers !== undefined) {
-                    activeMembers = statsRes.value.stats.totalActiveMembers;
-                }
+                const overviewKpis =
+                    overviewRes.status === 'fulfilled' && overviewRes.value?.success
+                        ? overviewRes.value.overview?.kpis || {}
+                        : {};
 
-                let totalRevenue = 185000;
-                if (revRes.status === 'fulfilled' && revRes.value?.success && revRes.value.data?.monthly?.totals?.length > 0) {
-                    const totals = revRes.value.data.monthly.totals;
-                    totalRevenue = totals[totals.length - 1] || totalRevenue;
-                }
-
-                let totalPlans = 6;
+                let totalPlans = 0;
                 if (plansRes.status === 'fulfilled' && plansRes.value?.success && Array.isArray(plansRes.value.plans)) {
                     totalPlans = plansRes.value.plans.length;
                 }
 
                 setStats({
-                    activeMembers,
-                    totalRevenue,
+                    activeMembers: Number(overviewKpis.activeMembers || 0),
+                    totalRevenue: Number(overviewKpis.monthlyRevenue || 0),
                     totalPlans,
                     pendingCashCount: cashCount,
                     announcementCount: annCount,
-                    expiringCount: 12
+                    expiringCount: Number(overviewKpis.expiringSoon || 0)
                 });
             } catch (statErr) {
                 console.warn('Error fetching stats:', statErr);
@@ -642,6 +767,35 @@ export function useClientDashboardLogic() {
         fetchDashboardData();
     }, []);
 
+    useEffect(() => {
+        const handleSubRequired = (event) => {
+            if (event?.detail) {
+                setSubscription((prev) => ({
+                    ...(prev || {}),
+                    effectiveStatus: event.detail.subscriptionStatus || prev?.effectiveStatus || 'expired',
+                    requiresPayment: true,
+                    isLocked: true,
+                    plan: event.detail.currentPlan || prev?.plan || null
+                }));
+            }
+            setRequiresPayment(true);
+        };
+        const handleQuotaExceeded = (event) => {
+            const detail = event?.detail || {};
+            showAlert({
+                type: 'warning',
+                title: 'Plan Quota Reached',
+                message: detail.message || 'You have reached the limit on your current plan. Upgrade in My Plan & Billing to continue.'
+            });
+        };
+        window.addEventListener('subscription:required', handleSubRequired);
+        window.addEventListener('plan:quota-exceeded', handleQuotaExceeded);
+        return () => {
+            window.removeEventListener('subscription:required', handleSubRequired);
+            window.removeEventListener('plan:quota-exceeded', handleQuotaExceeded);
+        };
+    }, [showAlert]);
+
     const handleOpenPlanModal = (planId = null) => {
         setPlanModalData({ planId });
         setShowPlanModal(true);
@@ -650,6 +804,100 @@ export function useClientDashboardLogic() {
     const handleClosePlanModal = () => {
         setShowPlanModal(false);
         setPlanModalData(null);
+    };
+
+    const isSectionPresentInMenus = (items = [], targetSection) => {
+        for (const item of items) {
+            if (resolveSectionFromMenu(item) === targetSection) return true;
+            if (Array.isArray(item.children) && item.children.length > 0) {
+                if (isSectionPresentInMenus(item.children, targetSection)) return true;
+            }
+        }
+        return false;
+    };
+
+    const handleSwitchBranch = async (nextBranchId) => {
+        if (!nextBranchId || switchingBranch) return;
+        const normalizedTarget = String(nextBranchId);
+        if (normalizedTarget === String(activeBranchId)) return;
+
+        setSwitchingBranch(true);
+        try {
+            const res = await branchService.switchActiveBranch(normalizedTarget);
+            const resolvedId = res.activeBranchId ?? normalizedTarget;
+
+            if (Array.isArray(res.branches)) {
+                setAvailableBranches(res.branches);
+            }
+            setActiveBranchId(String(resolvedId));
+            setActiveBranch(res.activeBranch || null);
+            if (res.canAccessAllBranches !== undefined) {
+                setCanAccessAllBranches(Boolean(res.canAccessAllBranches));
+            }
+            setStoredBranchSession({
+                activeBranchId: resolvedId,
+                branches: res.branches
+            });
+
+            if (Array.isArray(res.rights)) {
+                localStorage.setItem('user_rights', JSON.stringify(res.rights));
+                localStorage.setItem('rights', JSON.stringify(res.rights));
+            }
+            if (Array.isArray(res.menus)) {
+                const normalizedMenus = ensureFinancialSubmenus(ensureUsersSubmenus(res.menus));
+                setClientMenus(normalizedMenus);
+                localStorage.setItem('client_menus', JSON.stringify(normalizedMenus));
+                localStorage.setItem('menus', JSON.stringify(normalizedMenus));
+
+                if (
+                    activeSection &&
+                    !['overview', 'profile'].includes(activeSection) &&
+                    !isSectionPresentInMenus(normalizedMenus, activeSection)
+                ) {
+                    navigateToSection('overview', '/dashboard');
+                }
+            }
+
+            setBranchVersion((v) => v + 1);
+            showAlert({
+                type: 'success',
+                title: 'Branch Switched',
+                message: res.message || 'Workspace switched successfully.'
+            });
+        } catch (err) {
+            console.error('Switch branch error:', err);
+            showAlert({
+                type: 'error',
+                title: 'Switch Failed',
+                message: err?.message || 'Could not switch branch.'
+            });
+        } finally {
+            setSwitchingBranch(false);
+        }
+    };
+
+    const refreshBranches = async () => {
+        try {
+            const res = await branchService.getBranches();
+            if (Array.isArray(res?.branches)) {
+                setAvailableBranches(res.branches);
+                if (res.canAccessAllBranches !== undefined) {
+                    setCanAccessAllBranches(Boolean(res.canAccessAllBranches));
+                }
+                const nextActive = res.activeBranchId ?? activeBranchId;
+                if (nextActive) {
+                    setActiveBranchId(String(nextActive));
+                }
+                const matched = res.branches.find((b) => String(b.id) === String(nextActive)) || null;
+                setActiveBranch(matched);
+                setStoredBranchSession({
+                    activeBranchId: nextActive || undefined,
+                    branches: res.branches
+                });
+            }
+        } catch (err) {
+            console.warn('Refresh branches failed:', err?.message);
+        }
     };
 
     const handleSignOut = () => {
@@ -701,7 +949,17 @@ export function useClientDashboardLogic() {
         setPlanModalData,
         requiresPayment,
         setRequiresPayment,
+        subscription,
+        setSubscription,
         authContext,
+        availableBranches,
+        activeBranchId,
+        activeBranch,
+        canAccessAllBranches,
+        switchingBranch,
+        branchVersion,
+        handleSwitchBranch,
+        refreshBranches,
         gymData,
         stats,
         loading,
@@ -714,6 +972,8 @@ export function useClientDashboardLogic() {
         titles: SECTION_TITLES,
         permissionTargetId,
         setPermissionTargetId,
+        permissionTargetBranchId,
+        setPermissionTargetBranchId,
         getImageUrl
     };
 }

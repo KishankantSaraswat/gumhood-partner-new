@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Manual Attendance Component Styles
+   ========================================================================== */
+
+.manual-attendance-container {
+    width: 100%;
+}
+
+/* Stat Micro Box */
+.manual-stat-box {
+    background: #ffffff;
+    border: 1px solid #fef3c7;
+    border-radius: 0.875rem;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-shadow: 0 1px 2px rgba(245, 158, 11, 0.05);
+}
+
+.dark .manual-stat-box {
+    background: rgba(255, 255, 255, 0.02);
+    border-color: rgba(245, 158, 11, 0.2);
+    box-shadow: none;
+}
+
+.manual-stat-icon-wrapper {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.625rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fffbeb;
+    color: #f59e0b;
+}
+
+.dark .manual-stat-icon-wrapper {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+}
+
+/* Form Input Elements */
+.manual-input-box {
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #0f172a;
+    outline: none;
+    transition: all 0.15s ease;
+}
+
+.dark .manual-input-box {
+    border-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.03);
+    color: #f8fafc;
+}
+
+.manual-input-box:focus {
+    border-color: #f97316;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}
+
+.dark .manual-input-box:focus {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Gradient Action Button */
+.manual-submit-button {
+    height: 2.875rem;
+    border-radius: 0.875rem;
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.manual-submit-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(249, 115, 22, 0.45);
+}
+
+.manual-submit-button:active {
+    transform: translateY(0);
+}
+
+.manual-submit-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+

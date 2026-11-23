@@ -165,12 +165,20 @@
 }
 
 .form-input-otp {
-  padding-left: 1rem;
+  padding-left: 3rem;
   padding-right: 1rem;
-  text-align: center;
-  letter-spacing: 0.4em;
+  text-align: left;
+  letter-spacing: 0.35em;
   font-weight: 700;
   font-size: 1.125rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.form-input-otp::placeholder {
+  letter-spacing: 0.05em;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 0.875rem;
 }
 
 .form-toggle-password-btn,
@@ -239,24 +247,32 @@
 /* Feedback Alerts */
 .form-alert-error {
   margin-bottom: 1rem;
-  padding: 0.75rem;
+  padding: 0.75rem 1rem;
   background-color: #fef2f2;
   color: #dc2626;
   font-size: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   font-weight: 500;
   border: 1px solid rgba(254, 202, 202, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.4;
 }
 
 .form-alert-success {
   margin-bottom: 1rem;
-  padding: 0.75rem;
-  background-color: #ecfdf5;
-  color: #047857;
+  padding: 0.75rem 1rem;
+  background-color: #f0fdf4;
+  color: #15803d;
   font-size: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   font-weight: 500;
-  border: 1px solid rgba(167, 243, 208, 0.8);
+  border: 1px solid rgba(187, 247, 208, 0.9);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  line-height: 1.45;
 }
 
 /* Auth Card Footer */

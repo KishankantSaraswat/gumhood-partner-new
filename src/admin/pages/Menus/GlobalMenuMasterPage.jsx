@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { 
     LayoutDashboard, Users, Dumbbell, Calendar, Wallet, Coins, Bell, Settings, 
-    FileText, BarChart3, Shield, CheckCheck, Building2, Activity, MapPin, Tag, Loader2
+    FileText, BarChart3, Shield, CheckCheck, Building2, Activity, MapPin, Tag
 } from 'lucide-react';
 import { 
     PageTabs, 
@@ -9,7 +9,8 @@ import {
     DataTable, 
     StatusBadge, 
     ActionButtons, 
-    ConfirmDialog
+    ConfirmDialog,
+    FormFooter
 } from '../../../common';
 import { useGlobalMenuMasterLogic } from './globalMenuMaster.logic';
 
@@ -171,7 +172,7 @@ export const GlobalMenuMasterPage = () => {
     ], [flatMenuList, handleOpenEditForm, handlePromptDelete]);
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5">
+        <div className="h-full flex-1 flex flex-col min-h-0 space-y-2.5 w-full">
             {/* Standard PageTabs Navigation */}
             <div className="shrink-0">
                 <PageTabs
@@ -279,9 +280,10 @@ export const GlobalMenuMasterPage = () => {
 
             {/* TAB 2: FORM VIEW (Add / Edit Menu) */}
             {activeTab === 'form' && (
-                <div className="bg-white dark:bg-[#121622] rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm p-4 overflow-y-auto">
-                    <form onSubmit={handleFormSubmit} autoComplete="off">
-                        {/* Row 1: 5 Columns Grid */}
+                <form onSubmit={handleFormSubmit} className="flex-1 min-h-0 flex flex-col" autoComplete="off">
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-3 pr-0.5">
+                        <div className="bg-white dark:bg-[#121622] rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs p-4 sm:p-5">
+                            {/* Row 1: 5 Columns Grid */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                             {/* 1. Menu Name* */}
                             <div>
@@ -453,26 +455,16 @@ export const GlobalMenuMasterPage = () => {
                             </div>
                         </div>
 
-                        {/* Action Buttons Row */}
-                        <div className="flex items-center justify-end gap-3 mt-8 pt-5 border-t border-slate-100 dark:border-white/5">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('list')}
-                                className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={submitting}
-                                className="px-7 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 active:bg-orange-700 shadow-sm shadow-orange-500/25 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-2"
-                            >
-                                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                                <span>Save</span>
-                            </button>
                         </div>
-                    </form>
-                </div>
+                    </div>
+
+                    <FormFooter
+                        onSubmit={handleFormSubmit}
+                        onCancel={() => setActiveTab('list')}
+                        isEdit={Boolean(editingMenu)}
+                        isSubmitting={submitting}
+                    />
+                </form>
             )}
 
             {/* Delete Confirmation Dialog */}

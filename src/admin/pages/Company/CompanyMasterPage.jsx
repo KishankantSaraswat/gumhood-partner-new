@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
     RefreshCw, ArrowLeft, Eye, EyeOff, Users, ShieldCheck, X, Shield, Key, Server,
     Mail, Phone, Globe, Edit2, Trash2, Building2, UserCheck, Lock, CheckCircle2,
-    Upload, Image as ImageIcon
+    Upload, Image as ImageIcon, Layers
 } from 'lucide-react';
 import { 
     PageTabs, 
@@ -24,9 +24,10 @@ export const CompanyMasterPage = () => {
     const {
         viewMode,
         setViewMode,
-        companies,
+        apiAccounts,
         loading,
         submitting,
+        saasPlans,
         filterName,
         setFilterName,
         filterContact,
@@ -85,6 +86,11 @@ export const CompanyMasterPage = () => {
     const [uploadingLogo, setUploadingLogo] = React.useState(false);
     const [uploadingBg, setUploadingBg] = React.useState(false);
 
+    const selectedSaasPlan = useMemo(
+        () => (saasPlans || []).find((p) => String(p.id) === String(formData.plan_id)) || null,
+        [saasPlans, formData.plan_id]
+    );
+
     const handleUploadFile = async (file, fieldKey, setUploading) => {
         if (!file) return;
         try {
@@ -130,8 +136,17 @@ export const CompanyMasterPage = () => {
                     </button>
                     <button
                         type="button"
+                        onClick={() => navigate(`/admin/subscriptions?companyId=${row.id}`)}
+                        className="px-2 py-0.5 rounded-lg border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-all cursor-pointer flex items-center gap-1 font-bold text-[11px]"
+                        title="Manage SaaS Plan & Billing"
+                    >
+                        <Layers className="w-3 h-3" />
+                        <span>Plan</span>
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => handleOpenEdit(row)}
-                        className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-orange-500 hover:border-orange-500 transition-all cursor-pointer"
+                        className="p-1 rounded-lg border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-theme-primary hover:border-theme-primary transition-all cursor-pointer"
                         title="Edit Company"
                     >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -210,6 +225,27 @@ export const CompanyMasterPage = () => {
             )
         },
         {
+            key: 'plan',
+            title: 'SaaS Plan & Expiry',
+            align: 'left',
+            render: (row) => {
+                const subStatus = row.effectiveSubscriptionStatus || row.subscription_status || 'active';
+                return (
+                    <div className="space-y-0.5 text-xs">
+                        <div className="font-bold text-theme-primary">
+                            {row.currentPlan?.name || 'Unassigned'}
+                        </div>
+                        <div className="text-[11px] text-slate-400 capitalize">
+                            {subStatus.replace('_', ' ')}
+                            {row.daysRemaining !== null && row.daysRemaining !== undefined
+                                ? (row.daysRemaining < 0 ? ` (${Math.abs(row.daysRemaining)}d overdue)` : ` (${row.daysRemaining}d left)`)
+                                : ''}
+                        </div>
+                    </div>
+                );
+            }
+        },
+        {
             key: 'status',
             title: 'Status',
             align: 'left',
@@ -229,11 +265,11 @@ export const CompanyMasterPage = () => {
                 );
             }
         }
-    ], [handleOpenManageModal, handleOpenEdit, handleDeleteClick]);
+    ], [handleOpenManageModal, handleOpenEdit, handleDeleteClick, navigate]);
 
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5 w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 space-y-2.5 w-full">
             {/* Top Bar with PageTabs: All Companies | Add Company */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
                 <PageTabs
@@ -264,7 +300,7 @@ export const CompanyMasterPage = () => {
                         disabled={loading}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl hover:bg-slate-50 dark:hover:bg-white/10 transition-colors cursor-pointer"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-orange-500' : ''}`} />
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-theme-primary' : ''}`} />
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
                 )}
@@ -288,7 +324,7 @@ export const CompanyMasterPage = () => {
                             <div>
                                 <input
                                     type="text"
-                                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
+                                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all"
                                     placeholder="Company Name"
                                     value={filterName}
                                     onChange={(e) => setFilterName(e.target.value)}
@@ -298,7 +334,7 @@ export const CompanyMasterPage = () => {
                             <div>
                                 <input
                                     type="text"
-                                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
+                                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all"
                                     placeholder="Email or Phone"
                                     value={filterContact}
                                     onChange={(e) => setFilterContact(e.target.value)}
@@ -351,20 +387,21 @@ export const CompanyMasterPage = () => {
 
             {/* TAB 2: FORM VIEW (Add / Edit Company) */}
             {viewMode === 'form' && (
-                <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden" autoComplete="off">
+                <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col" autoComplete="off">
                     {/* Main Form Fields Card */}
-                    <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs overflow-hidden">
-                        {/* Animated Sub-Tabs for configuration categories */}
-                        <div className="shrink-0 pb-3 border-b border-slate-100 dark:border-white/5">
-                            <AnimatedTabs
-                                tabs={formTabs}
-                                activeTab={formTab}
-                                onChange={setFormTab}
-                            />
-                        </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-3 pr-0.5">
+                        <div className="bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+                            {/* Animated Sub-Tabs for configuration categories */}
+                            <div className="pb-3 border-b border-slate-100 dark:border-white/5">
+                                <AnimatedTabs
+                                    tabs={formTabs}
+                                    activeTab={formTab}
+                                    onChange={setFormTab}
+                                />
+                            </div>
 
-                        {/* Scrollable Form Body */}
-                        <div className="space-y-3.5 flex-1 overflow-y-auto py-2.5 pr-1 custom-scrollbar">
+                            {/* Form Body */}
+                            <div className="space-y-3.5 pt-0.5">
                             {/* CATEGORY A: Company Basic Details */}
                             {formTab === 'basic' && (
                                 <div className="space-y-4 animate-fade-in">
@@ -405,7 +442,7 @@ export const CompanyMasterPage = () => {
                                                 value={formData.name}
                                                 onChange={(e) => handleInputChange('name', sanitizeText(e.target.value))}
                                                 placeholder="e.g. FitZone Enterprises"
-                                                className={`w-full px-3.5 py-2 text-xs rounded-xl border ${errors.name ? 'border-rose-400' : 'border-slate-200 dark:border-white/10'} bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all font-medium`}
+                                                className={`w-full px-3.5 py-2 text-xs rounded-xl border ${errors.name ? 'border-rose-400' : 'border-slate-200 dark:border-white/10'} bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all font-medium`}
                                             />
                                             {errors.name && <p className="text-[11px] text-rose-500 font-semibold mt-1">{errors.name}</p>}
                                         </div>
@@ -419,7 +456,7 @@ export const CompanyMasterPage = () => {
                                                 value={formData.client_id || ''}
                                                 onChange={(e) => handleInputChange('client_id', e.target.value)}
                                                 placeholder="e.g. 1001"
-                                                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all font-mono"
+                                                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all font-mono"
                                             />
                                         </div>
 
@@ -433,7 +470,7 @@ export const CompanyMasterPage = () => {
                                                 value={formData.email}
                                                 onChange={(e) => handleInputChange('email', sanitizeText(e.target.value))}
                                                 placeholder="contact@company.com"
-                                                className={`w-full px-3.5 py-2 text-xs rounded-xl border ${errors.email ? 'border-rose-400' : 'border-slate-200 dark:border-white/10'} bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all font-mono`}
+                                                className={`w-full px-3.5 py-2 text-xs rounded-xl border ${errors.email ? 'border-rose-400' : 'border-slate-200 dark:border-white/10'} bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all font-mono`}
                                             />
                                             {errors.email && <p className="text-[11px] text-rose-500 font-semibold mt-1">{errors.email}</p>}
                                         </div>
@@ -448,7 +485,7 @@ export const CompanyMasterPage = () => {
                                                 value={formData.mobile_no}
                                                 onChange={(e) => handleInputChange('mobile_no', sanitizeText(e.target.value))}
                                                 placeholder="+91 9876543210"
-                                                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all font-mono"
+                                                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all font-mono"
                                             />
                                         </div>
 
@@ -462,7 +499,7 @@ export const CompanyMasterPage = () => {
                                                 value={formData.website}
                                                 onChange={(e) => handleInputChange('website', sanitizeText(e.target.value))}
                                                 placeholder="https://company.com"
-                                                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
+                                                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all"
                                             />
                                         </div>
 
@@ -480,13 +517,35 @@ export const CompanyMasterPage = () => {
                                                 placeholder="Select status..."
                                             />
                                         </div>
-                                    </div>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                Payment API Account
+                                            </label>
+                                            <SearchableSelect
+                                                options={[
+                                                    { value: '', label: 'Select API Account (None)' },
+                                                    ...(apiAccounts || []).map(acc => ({
+                                                        value: acc.id,
+                                                        label: `${acc.name} (${acc.accountApiProvider?.displayName || acc.accountApiProvider?.name || 'Provider'})`
+                                                    }))
+                                                ]}
+                                                value={formData.payment_account_id || formData.api_account_id || ''}
+                                                onChange={(val) => {
+                                                    const parsedVal = val ? Number(val) : '';
+                                                    handleInputChange('payment_account_id', parsedVal);
+                                                    handleInputChange('api_account_id', parsedVal);
+                                                }}
+                                                placeholder="Select API Account..."
+                                                searchPlaceholder="Search payment account..."
+                                                isClearable
+                                            />
+                                        </div>
+
                                         <div>
                                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 flex items-center justify-between">
                                                 <span>Company Logo</span>
-                                                {uploadingLogo && <span className="text-[10px] text-orange-500 font-semibold animate-pulse">Uploading...</span>}
+                                                {uploadingLogo && <span className="text-[10px] text-theme-primary font-semibold animate-pulse">Uploading...</span>}
                                             </label>
                                             <div className="flex items-center gap-2">
                                                 <input
@@ -495,16 +554,9 @@ export const CompanyMasterPage = () => {
                                                     value={formData.companylogo}
                                                     onChange={(e) => handleInputChange('companylogo', sanitizeText(e.target.value))}
                                                     placeholder="URL or upload file..."
-                                                    className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 font-mono"
+                                                    className="min-w-0 flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all font-mono"
                                                 />
-                                                <label 
-                                                    className="px-3 py-2 rounded-xl border border-dashed text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5 shrink-0"
-                                                    style={{
-                                                        borderColor: 'color-mix(in srgb, var(--app-primary, #f97316) 40%, transparent)',
-                                                        backgroundColor: 'var(--color-primary-light, rgba(249, 115, 22, 0.1))',
-                                                        color: 'var(--app-primary, #f97316)'
-                                                    }}
-                                                >
+                                                <label className="px-2.5 py-2 rounded-xl border border-dashed border-theme-light bg-theme-light text-theme-primary hover:brightness-95 text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 shrink-0">
                                                     <Upload className="w-3.5 h-3.5" />
                                                     <span>{uploadingLogo ? '...' : 'Upload'}</span>
                                                     <input
@@ -526,7 +578,7 @@ export const CompanyMasterPage = () => {
                                         <div>
                                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 flex items-center justify-between">
                                                 <span>Background Image</span>
-                                                {uploadingBg && <span className="text-[10px] text-orange-500 font-semibold animate-pulse">Uploading...</span>}
+                                                {uploadingBg && <span className="text-[10px] text-theme-primary font-semibold animate-pulse">Uploading...</span>}
                                             </label>
                                             <div className="flex items-center gap-2">
                                                 <input
@@ -535,9 +587,9 @@ export const CompanyMasterPage = () => {
                                                     value={formData.backgroundImage}
                                                     onChange={(e) => handleInputChange('backgroundImage', sanitizeText(e.target.value))}
                                                     placeholder="URL or upload background..."
-                                                    className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 font-mono"
+                                                    className="min-w-0 flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all font-mono"
                                                 />
-                                                <label className="px-3 py-2 rounded-xl border border-dashed border-indigo-500/40 bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20 text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5 shrink-0">
+                                                <label className="px-2.5 py-2 rounded-xl border border-dashed border-theme-light bg-theme-light text-theme-primary hover:brightness-95 text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 shrink-0">
                                                     <Upload className="w-3.5 h-3.5" />
                                                     <span>{uploadingBg ? '...' : 'Upload'}</span>
                                                     <input
@@ -566,9 +618,93 @@ export const CompanyMasterPage = () => {
                                             value={formData.address}
                                             onChange={(e) => handleInputChange('address', sanitizeText(e.target.value))}
                                             placeholder="Level / Building / Street address..."
-                                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all resize-none"
+                                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none theme-input transition-all resize-none"
                                         />
                                     </div>
+
+                                    {!editingId && (
+                                        <div className="p-4 rounded-xl border border-theme-light bg-theme-light space-y-3">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex items-center gap-2 text-xs font-bold text-theme-primary">
+                                                    <Layers className="w-4 h-4 shrink-0" />
+                                                    <span>Initial SaaS Subscription Plan (Optional)</span>
+                                                </div>
+                                                {selectedSaasPlan && (
+                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/85 dark:bg-[#161a26] text-slate-800 dark:text-slate-100 border border-theme-light">
+                                                        ₹{Number(selectedSaasPlan.pricing?.totalPayable ?? selectedSaasPlan.price ?? 0).toLocaleString('en-IN')} incl. GST / {selectedSaasPlan.duration}d
+                                                        {selectedSaasPlan.trialDays ? ` • ${selectedSaasPlan.trialDays}d trial` : ''}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-end">
+                                                <div>
+                                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                                                        Assign Plan
+                                                    </label>
+                                                    <SearchableSelect
+                                                        options={[
+                                                            { value: '', label: 'Unassigned (Configure Later)' },
+                                                            ...(saasPlans || []).map((p) => ({
+                                                                value: String(p.id),
+                                                                label: `${p.name} — ₹${p.price} (${p.duration}d)`
+                                                            }))
+                                                        ]}
+                                                        value={String(formData.plan_id || '')}
+                                                        onChange={(val) => handleInputChange('plan_id', val || '')}
+                                                        placeholder="Select SaaS plan..."
+                                                    />
+                                                </div>
+                                                {!selectedSaasPlan ? (
+                                                    <div className="md:col-span-2 px-3.5 py-2 rounded-xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400">
+                                                        Leave unassigned to configure legacy rights manually later, or pick a SaaS plan to provision quotas, validity, and module permissions automatically on creation.
+                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        <div>
+                                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                                                                Activation Mode
+                                                            </label>
+                                                            <SearchableSelect
+                                                                options={[
+                                                                    { value: 'trial', label: 'Start Free Trial' },
+                                                                    { value: 'paid', label: 'Paid Upfront (Collect Now)' },
+                                                                    { value: 'pending_payment', label: 'Require Online Payment at Login' }
+                                                                ]}
+                                                                value={formData.billing_mode || 'trial'}
+                                                                onChange={(val) => handleInputChange('billing_mode', val || 'trial')}
+                                                            />
+                                                        </div>
+                                                        {formData.billing_mode === 'paid' ? (
+                                                            <div>
+                                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                                                                    Payment Mode
+                                                                </label>
+                                                                <SearchableSelect
+                                                                    options={[
+                                                                        { value: 'upi', label: 'UPI / QR' },
+                                                                        { value: 'bank_transfer', label: 'Bank Transfer / NEFT' },
+                                                                        { value: 'cash', label: 'Cash' }
+                                                                    ]}
+                                                                    value={formData.payment_mode || 'cash'}
+                                                                    onChange={(val) => handleInputChange('payment_mode', val || 'cash')}
+                                                                />
+                                                            </div>
+                                                        ) : (
+                                                            <div className="bg-white/80 dark:bg-[#161a26] border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                                                                <span className="font-bold text-slate-800 dark:text-slate-100">Quotas:</span>
+                                                                <span>Br: {selectedSaasPlan.maxBranches ?? 'Unlimited'}</span>
+                                                                <span>Staff: {selectedSaasPlan.maxStaffUsers ?? 'Unlimited'}</span>
+                                                                <span>Members: {selectedSaasPlan.maxMembers ?? 'Unlimited'}</span>
+                                                                <span className="font-semibold text-theme-primary">
+                                                                    {formData.billing_mode === 'pending_payment' ? '• Locks until Online Pay' : `• ${selectedSaasPlan.trialDays || 14}d Trial`}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
@@ -1114,20 +1250,18 @@ export const CompanyMasterPage = () => {
                                 </div>
                             )}
                         </div>
-
                     </div>
+                </div>
 
                     {/* Separate Bottom Action Footer (Matches Reference Image & Theme) */}
-                    <div className="shrink-0">
-                        <FormFooter
-                            onSubmit={handleSubmit}
-                            onCancel={() => setViewMode('list')}
-                            isSubmitting={submitting}
-                            isEdit={Boolean(editingId)}
-                            saveLabel="Save"
-                            updateLabel="Update"
-                        />
-                    </div>
+                    <FormFooter
+                        onSubmit={handleSubmit}
+                        onCancel={() => setViewMode('list')}
+                        isSubmitting={submitting}
+                        isEdit={Boolean(editingId)}
+                        saveLabel="Save"
+                        updateLabel="Update"
+                    />
                 </form>
             )}
 

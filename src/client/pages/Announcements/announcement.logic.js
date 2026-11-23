@@ -1,54 +1,104 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '@/common/utils/api';
+import { usePagination, useSorting } from '@/common';
 import { useAlert } from '@/context/AlertContext';
 
 export const ANNOUNCEMENT_CATEGORIES = [
-    { id: 'general', label: 'Facility Notice', color: '#f59e0b', icon: 'bell' },
-    { id: 'timing', label: 'Timing & Holidays', color: '#3b82f6', icon: 'calendar' },
-    { id: 'maintenance', label: 'Equipment & Maintenance', color: '#ec4899', icon: 'wrench' },
-    { id: 'promotion', label: 'Special Offer & Events', color: '#10b981', icon: 'sparkles' },
-    { id: 'alert', label: 'Urgent Operational Alert', color: '#ef4444', icon: 'alert-triangle' }
+    {
+        id: 'general',
+        label: 'Facility Notice',
+        badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+    },
+    {
+        id: 'timing',
+        label: 'Timing & Holidays',
+        badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'
+    },
+    {
+        id: 'maintenance',
+        label: 'Equipment & Maintenance',
+        badgeClass: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20'
+    },
+    {
+        id: 'promotion',
+        label: 'Special Offer & Events',
+        badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+    },
+    {
+        id: 'alert',
+        label: 'Urgent Operational Alert',
+        badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+    }
 ];
+
+const DEFAULT_FILTERS = {
+    search: '',
+    source: 'all',
+    category: 'all',
+    priority: 'all'
+};
 
 export const useClientAnnouncementLogic = ({ gym } = {}) => {
     const { showAlert } = useAlert();
 
-    // Primary State
-    const TAB_ORDER = useMemo(() => ['all', 'gym', 'admin', 'urgent'], []);
-    const [activeTab, setActiveTabState] = useState('all'); // 'all' | 'gym' | 'admin' | 'urgent'
-    const [tabDirection, setTabDirection] = useState(1);
+    // Standard Master Tab State ('list' | 'form')
+    const [activeTab, setActiveTab] = useState('list');
 
-    const handleTabChange = useCallback((nextTab) => {
-        const currentIdx = TAB_ORDER.indexOf(activeTab);
-        const nextIdx = TAB_ORDER.indexOf(nextTab);
-        setTabDirection(nextIdx >= currentIdx ? 1 : -1);
-        setActiveTabState(nextTab);
-    }, [activeTab, TAB_ORDER]);
+    // Filter State (staged in FilterPanel, committed on Apply/Reset)
+    const [filters, setFilters] = useState(DEFAULT_FILTERS);
+    const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
 
-    const [searchTerm, setSearchTerm] = useState('');
-    const [categoryFilter, setCategoryFilter] = useState('all');
-    const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
+    const { sortKey, sortDirection, handleSort } = useSorting({
+        initialSortKey: 'createdAt',
+        initialSortDirection: 'desc'
+    });
+    const pagination = usePagination({ initialRowsPerPage: 15 });
+    const { handlePageChange } = pagination;
 
-    // Data State (Strictly Real Backend Data - No Mock Data)
+    // Data State (Strictly Real Backend Data)
     const [announcements, setAnnouncements] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
-    // Modal & Form State
-    const [showCreateModal, setShowCreateModal] = useState(false);
+    // Modal State
+    const [viewModalTarget, setViewModalTarget] = useState(null);
     const [deleteModalTarget, setDeleteModalTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
     // New Announcement Form State
-    const [formTitle, setFormTitle] = useState('');
-    const [formMessage, setFormMessage] = useState('');
+    const [formTitle, setFormTitleState] = useState('');
+    const [formMessage, setFormMessageState] = useState('');
     const [formCategory, setFormCategory] = useState('general');
-    const [formPriority, setFormPriority] = useState('normal'); // 'normal' | 'important' | 'urgent'
+    const [formPriority, setFormPriority] = useState('normal');
+    const [formErrors, setFormErrors] = useState({});
     const [formSending, setFormSending] = useState(false);
 
-    // Pagination
-    const [currentPage, setCurrentPage] = useState(1);
-    const [rowsPerPage, setRowsPerPage] = useState(8);
+    const setFormTitle = useCallback((val) => {
+        setFormTitleState(val);
+    }, []);
+
+    const setFormMessage = useCallback((val) => {
+        setFormMessageState(val);
+        setFormErrors((prev) => (prev.message ? { ...prev, message: undefined } : prev));
+    }, []);
+
+    const resetFormFields = useCallback(() => {
+        setFormTitleState('');
+        setFormMessageState('');
+        setFormCategory('general');
+        setFormPriority('normal');
+        setFormErrors({});
+    }, []);
+
+    const handleOpenForm = useCallback(() => {
+        resetFormFields();
+        setActiveTab('form');
+    }, [resetFormFields]);
+
+    const handleCancelForm = useCallback(() => {
+        resetFormFields();
+        setActiveTab('list');
+    }, [resetFormFields]);
 
     // Fetch Announcements from Real Endpoints
     const fetchAnnouncements = useCallback(async (isManual = false) => {
@@ -61,11 +111,11 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
                 api.get('/admin/announcements/user')
             ]);
 
-            let combined = [];
+            const combined = [];
 
             // 1. Gym announcements
             if (gymData.status === 'fulfilled' && gymData.value?.success && Array.isArray(gymData.value?.announcements)) {
-                const list = gymData.value.announcements.map(ann => ({
+                const list = gymData.value.announcements.map((ann) => ({
                     id: ann.id || ann._id,
                     title: ann.title || 'Facility Announcement',
                     message: ann.message || '',
@@ -81,7 +131,7 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
 
             // 2. Admin system announcements
             if (adminData.status === 'fulfilled' && adminData.value?.success && Array.isArray(adminData.value?.announcements)) {
-                const adminList = adminData.value.announcements.map(ann => ({
+                const adminList = adminData.value.announcements.map((ann) => ({
                     id: ann.id || ann._id,
                     title: ann.title || 'System Broadcast',
                     message: ann.message || '',
@@ -95,12 +145,10 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
                 combined.push(...adminList);
             }
 
-            // Sort by createdAt descending (newest first)
             combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             setAnnouncements(combined);
         } catch (err) {
             console.error('[AnnouncementLogic] Error fetching announcements:', err);
-            // Strictly real: set empty list on error, never inject fake records
             setAnnouncements([]);
         } finally {
             setLoading(false);
@@ -112,10 +160,25 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
         fetchAnnouncements();
     }, [fetchAnnouncements]);
 
+    // Filter Actions
+    const handleApplyFilters = useCallback(() => {
+        setAppliedFilters({ ...filters });
+        handlePageChange(1);
+    }, [filters, handlePageChange]);
+
+    const handleResetFilters = useCallback(() => {
+        setFilters(DEFAULT_FILTERS);
+        setAppliedFilters(DEFAULT_FILTERS);
+        handlePageChange(1);
+    }, [handlePageChange]);
+
     // Handle Create Announcement
     const handleCreateAnnouncement = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        if (!formMessage.trim()) {
+        const trimmedMessage = formMessage.trim();
+
+        if (!trimmedMessage) {
+            setFormErrors({ message: 'Broadcast message is required.' });
             showAlert({
                 title: 'Message Required',
                 message: 'Please enter announcement details to broadcast.',
@@ -124,24 +187,25 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
             return;
         }
 
+        if (trimmedMessage.length < 5) {
+            setFormErrors({ message: 'Message must be at least 5 characters long.' });
+            return;
+        }
+
         setFormSending(true);
         try {
-            // Include formatted message combining title if provided
+            const trimmedTitle = formTitle.trim();
             const payload = {
-                title: formTitle.trim() || 'Facility Announcement',
-                message: formTitle.trim() ? `[${formTitle.trim()}] ${formMessage.trim()}` : formMessage.trim(),
+                title: trimmedTitle || 'Facility Announcement',
+                message: trimmedTitle ? `[${trimmedTitle}] ${trimmedMessage}` : trimmedMessage,
                 category: formCategory,
                 priority: formPriority
             };
 
             const response = await api.post('/gymdb/gyms/announcements', payload);
             if (response && response.success !== false) {
-                // Reset form
-                setFormTitle('');
-                setFormMessage('');
-                setFormCategory('general');
-                setFormPriority('normal');
-                setShowCreateModal(false);
+                resetFormFields();
+                setActiveTab('list');
 
                 showAlert({
                     title: 'Announcement Published',
@@ -149,7 +213,6 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
                     type: 'success'
                 });
 
-                // Refresh live announcements
                 fetchAnnouncements(true);
             } else {
                 throw new Error(response?.message || 'Publishing was not acknowledged by the server');
@@ -175,7 +238,7 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
         try {
             const data = await api.delete(`/gymdb/announcements/gym/${targetId}`);
             if (data && data.success !== false) {
-                setAnnouncements(prev => prev.filter(item => item.id !== targetId));
+                setAnnouncements((prev) => prev.filter((item) => item.id !== targetId));
                 setDeleteModalTarget(null);
                 showAlert({
                     title: 'Announcement Removed',
@@ -197,42 +260,48 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
         }
     };
 
-    // Filter Logic
+    // Filter + Sort Logic
     const filteredAnnouncements = useMemo(() => {
-        return announcements.filter(item => {
-            // Tab filter
-            if (activeTab === 'gym' && item.isAdmin) return false;
-            if (activeTab === 'admin' && !item.isAdmin) return false;
-            if (activeTab === 'urgent' && item.priority !== 'urgent') return false;
+        const q = (appliedFilters.search || '').toLowerCase().trim();
 
-            // Category filter
-            if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+        const filtered = announcements.filter((item) => {
+            if (appliedFilters.source === 'gym' && item.isAdmin) return false;
+            if (appliedFilters.source === 'admin' && !item.isAdmin) return false;
+            if (appliedFilters.category !== 'all' && item.category !== appliedFilters.category) return false;
+            if (appliedFilters.priority !== 'all' && item.priority !== appliedFilters.priority) return false;
 
-            // Search query
-            if (searchTerm.trim()) {
-                const q = searchTerm.toLowerCase().trim();
+            if (q) {
                 const titleMatch = (item.title || '').toLowerCase().includes(q);
                 const msgMatch = (item.message || '').toLowerCase().includes(q);
                 const senderMatch = (item.senderName || '').toLowerCase().includes(q);
-
                 if (!titleMatch && !msgMatch && !senderMatch) return false;
             }
 
             return true;
         });
-    }, [announcements, activeTab, categoryFilter, searchTerm]);
 
-    // Paginated list
+        const dir = sortDirection === 'asc' ? 1 : -1;
+        return [...filtered].sort((a, b) => {
+            if (sortKey === 'createdAt') {
+                return (new Date(a.createdAt) - new Date(b.createdAt)) * dir;
+            }
+            const valA = String(a[sortKey] || '').toLowerCase();
+            const valB = String(b[sortKey] || '').toLowerCase();
+            return valA.localeCompare(valB) * dir;
+        });
+    }, [announcements, appliedFilters, sortKey, sortDirection]);
+
+    // Paginated Slice
     const paginatedAnnouncements = useMemo(() => {
-        const start = (currentPage - 1) * rowsPerPage;
-        return filteredAnnouncements.slice(start, start + rowsPerPage);
-    }, [filteredAnnouncements, currentPage, rowsPerPage]);
+        const start = (pagination.currentPage - 1) * pagination.rowsPerPage;
+        return filteredAnnouncements.slice(start, start + pagination.rowsPerPage);
+    }, [filteredAnnouncements, pagination.currentPage, pagination.rowsPerPage]);
 
-    // KPI Summary
+    // Summary Counts
     const kpiStats = useMemo(() => {
-        const gymNotices = announcements.filter(a => !a.isAdmin);
-        const adminNotices = announcements.filter(a => a.isAdmin);
-        const urgentNotices = announcements.filter(a => a.priority === 'urgent');
+        const gymNotices = announcements.filter((a) => !a.isAdmin);
+        const adminNotices = announcements.filter((a) => a.isAdmin);
+        const urgentNotices = announcements.filter((a) => a.priority === 'urgent');
 
         return {
             total: announcements.length,
@@ -246,10 +315,10 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
     const handleExportCSV = () => {
         if (filteredAnnouncements.length === 0) return;
         const headers = ['ID', 'Title', 'Message', 'Category', 'Priority', 'Sender', 'Is Admin', 'Date'];
-        const rows = filteredAnnouncements.map(a => [
+        const rows = filteredAnnouncements.map((a) => [
             a.id,
             a.title,
-            a.message.replace(/\n/g, ' '),
+            (a.message || '').replace(/\n/g, ' '),
             a.category,
             a.priority,
             a.senderName,
@@ -257,7 +326,9 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
             new Date(a.createdAt).toLocaleString()
         ]);
 
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.map(val => `"${val}"`).join(','))].join('\n');
+        const csvContent =
+            'data:text/csv;charset=utf-8,' +
+            [headers.join(','), ...rows.map((row) => row.map((val) => `"${String(val).replace(/"/g, '""')}"`).join(','))].join('\n');
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement('a');
         link.setAttribute('href', encodedUri);
@@ -269,22 +340,23 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
 
     return {
         activeTab,
-        setActiveTab: handleTabChange,
-        tabDirection,
-        searchTerm,
-        setSearchTerm,
-        categoryFilter,
-        setCategoryFilter,
-        viewMode,
-        setViewMode,
+        setActiveTab,
+        filters,
+        setFilters,
+        handleApplyFilters,
+        handleResetFilters,
+        sortKey,
+        sortDirection,
+        handleSort,
+        pagination,
         loading,
         refreshing,
         announcements,
         filteredAnnouncements,
         paginatedAnnouncements,
         kpiStats,
-        showCreateModal,
-        setShowCreateModal,
+        viewModalTarget,
+        setViewModalTarget,
         deleteModalTarget,
         setDeleteModalTarget,
         deleting,
@@ -296,24 +368,16 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
         setFormCategory,
         formPriority,
         setFormPriority,
+        formErrors,
+        setFormErrors,
         formSending,
+        handleOpenForm,
+        handleCancelForm,
         handleCreateAnnouncement,
         handleDeleteAnnouncement,
         fetchAnnouncements,
-        handleExportCSV,
-        pagination: {
-            currentPage,
-            rowsPerPage,
-            totalRecords: filteredAnnouncements.length,
-            totalPages: Math.max(1, Math.ceil(filteredAnnouncements.length / rowsPerPage)),
-            handlePageChange: (page) => setCurrentPage(page),
-            handleRowsPerPageChange: (size) => {
-                setRowsPerPage(Number(size));
-                setCurrentPage(1);
-            }
-        }
+        handleExportCSV
     };
 };
 
 export default useClientAnnouncementLogic;
-

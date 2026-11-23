@@ -3,7 +3,7 @@ import {
     RefreshCw, Edit2, Trash2, Tag, Calendar, Clock, Sparkles, 
     Check, X, Plus, AlertTriangle, ShieldCheck, Power, Coins, 
     ArrowUpRight, DollarSign, Layers, FileText, Dumbbell, Crown, 
-    CheckCircle2, Flame, Building2
+    CheckCircle2, Flame, Building2, GitBranch
 } from 'lucide-react';
 import { 
     PageTabs, 
@@ -21,6 +21,8 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
         activeTab,
         setActiveTab,
         plans,
+        branches,
+        isAllMode,
         loading,
         submitting,
         filterSearch,
@@ -122,6 +124,24 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
                             </p>
                         )}
                     </div>
+                );
+            }
+        },
+        {
+            key: 'branch',
+            title: 'Branch',
+            align: 'left',
+            width: '150px',
+            render: (row) => {
+                const bName = row.branch?.branchName
+                    || row.branchName
+                    || branches.find((b) => String(b.id) === String(row.branchId))?.branchName
+                    || 'Main Branch';
+                return (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10">
+                        <GitBranch className="w-3 h-3 text-orange-500" />
+                        {bName}
+                    </span>
                 );
             }
         },
@@ -241,7 +261,7 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
                 );
             }
         }
-    ], [handleEditClick, handleDeleteClick, handleToggleStatus]);
+    ], [handleEditClick, handleDeleteClick, handleToggleStatus, branches]);
 
     // Frequency Presets
     const FREQUENCY_OPTIONS = [
@@ -259,7 +279,7 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
     ];
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-3 w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 space-y-2.5 w-full">
             {/* Top Bar with PageTabs */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
                 <PageTabs
@@ -376,11 +396,10 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
 
             {/* TAB 2: ADD / EDIT PLAN FORM with Profile-style Fieldsets & Legends */}
             {activeTab === 'form' && (
-                <>
-                    <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#121622]/85 backdrop-blur-md border border-slate-200/90 dark:border-white/10 rounded-xl p-2 sm:p-2.5 shadow-xs overflow-hidden">
-                        <form onSubmit={handleSubmitPlanForm} className="flex flex-col flex-1 h-full overflow-hidden" autoComplete="off">
-                        {/* Scrollable Form Body: 3-Column Profile Layout */}
-                        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 pb-1">
+                <form onSubmit={handleSubmitPlanForm} className="flex-1 min-h-0 flex flex-col" autoComplete="off">
+                    {/* Scrollable Form Body: 3-Column Profile Layout */}
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-3 pr-0.5">
+                        <div className="bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-2xl p-3 sm:p-4 shadow-xs">
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
                                 
                                 {/* LEFT / MAIN COLUMN (2 Cols): Core Identity, Pricing, Benefits, Status */}
@@ -406,6 +425,39 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
                                                     required
                                                     error={formErrors.name}
                                                 />
+                                            </div>
+
+                                            {/* Branch Assignment (Plans are strictly branch-only) */}
+                                            <div className="sm:col-span-2">
+                                                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
+                                                    Branch{!editingPlan && isAllMode && <span className="text-rose-500">*</span>}
+                                                </label>
+                                                {editingPlan ? (
+                                                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                                        <GitBranch className="w-3.5 h-3.5 text-orange-500" />
+                                                        <span>
+                                                            {editingPlan.branch?.branchName
+                                                                || branches.find((b) => String(b.id) === String(editingPlan.branchId))?.branchName
+                                                                || 'Main Branch'}
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        <SearchableSelect
+                                                            options={branches.map((b) => ({
+                                                                value: String(b.id),
+                                                                label: `${b.branchName || b.name}${b.isMainBranch ? ' (HQ)' : ''}`
+                                                            }))}
+                                                            value={formData.branchId}
+                                                            onChange={(val) => setFormData((p) => ({ ...p, branchId: val || '' }))}
+                                                            placeholder="Select Branch"
+                                                            searchPlaceholder="Search branch..."
+                                                        />
+                                                        {formErrors.branchId && (
+                                                            <p className="text-rose-500 text-[11px] mt-1">{formErrors.branchId}</p>
+                                                        )}
+                                                    </>
+                                                )}
                                             </div>
 
                                             {/* Plan Frequency Select */}
@@ -820,11 +872,8 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
                                 </div>
                             </div>
                         </div>
-                    </form>
-                </div>
+                    </div>
 
-                {/* Separate Bottom Action Footer (Matches Reference Image) */}
-                <div className="shrink-0">
                     <FormFooter
                         onSubmit={handleSubmitPlanForm}
                         onCancel={handleCancelForm}
@@ -834,9 +883,8 @@ export const ClientPlanMasterPage = ({ gym, onNavigate }) => {
                         cancelText="Cancel (Esc)"
                         updatedInfo={editingPlan ? { at: 'Existing Record' } : undefined}
                     />
-                </div>
-            </>
-        )}
+                </form>
+            )}
 
             {/* Deactivate / Delete Confirmation Dialog */}
             <ConfirmDialog

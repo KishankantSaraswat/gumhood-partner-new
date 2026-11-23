@@ -4,6 +4,7 @@ export function AnimatedTabs({
   tabs = [],
   activeTab,
   onChange,
+  onTabChange,
   label,
   labelIcon: LabelIcon,
   className = '',
@@ -13,6 +14,7 @@ export function AnimatedTabs({
   const safeIndex = activeIndex >= 0 ? activeIndex : 0;
   const tabCount = safeTabs.length || 1;
   const tabWidthPercent = 100 / tabCount;
+  const handleSelect = onChange || onTabChange;
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
@@ -43,10 +45,10 @@ export function AnimatedTabs({
             <button
               key={tab.id}
               type="button"
-              onClick={() => onChange(tab.id)}
+              onClick={() => handleSelect?.(tab.id)}
               className={`relative flex-1 py-2 rounded-xl font-extrabold tracking-tight whitespace-nowrap z-10 transition-colors duration-200 cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-1.5 select-none ${
- isActive ? 'text-white drop-shadow-xs' : 'text-slate-500 hover:text-slate-800'
- }`}
+                isActive ? 'text-white drop-shadow-xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
+              }`}
             >
               {tab.dot && <span className={`w-2 h-2 rounded-full ${tab.dot} shrink-0`} />}
               {IconComponent && (

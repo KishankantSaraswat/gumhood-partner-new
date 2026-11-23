@@ -19,14 +19,15 @@ export const normalizeTransaction = (t) => {
     if (!t) return null;
     const amountVal = typeof t.amount === 'number' ? t.amount : parseFloat(t.amount) || 0;
     const typeVal = (t.type || '').toLowerCase() === 'debit' ? 'Debit' : 'Credit';
+    const txnId = String(t._id || t.id || t.transaction_id || `txn_${Date.now()}`);
 
     return {
-        id: t._id || t.id || `txn_${Date.now()}`,
+        id: txnId,
         rawId: t._id || t.id || '',
         amount: Math.abs(amountVal),
         type: typeVal,
         reason: t.reason || t.description || (typeVal === 'Credit' ? 'Member Enrollment Record' : 'Payout Settlement'),
-        razorpayOrderId: t.razorpayOrderId || t.orderId || t.paymentId || '',
+        razorpayOrderId: String(t.razorpayOrderId || t.orderId || t.paymentId || ''),
         status: t.status || 'Completed',
         createdAt: t.createdAt || t.date || new Date().toISOString(),
         paymentMode: t.paymentMode || t.mode || (t.razorpayOrderId ? 'Online / Razorpay' : 'Direct Transfer'),

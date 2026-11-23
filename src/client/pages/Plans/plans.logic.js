@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { clientPlansService } from './plans.service';
+import branchService, { getStoredActiveBranchId, isAllBranchesMode } from '../../services/branch.service';
 import { useAlert } from '@/context/AlertContext';
 import { usePagination, useSorting } from '@/common';
 
@@ -28,6 +29,7 @@ export const INITIAL_PLAN_FORM = {
     description: '',
     features: 'Gym Access, Locker Room, Cardio Zone',
     featuresList: ['Gym Access', 'Locker Room', 'Cardio Zone'],
+    branchId: '',
     isActive: true
 };
 
@@ -42,6 +44,7 @@ export const useClientPlanMasterLogic = ({ gym, onNavigate } = {}) => {
     // Active Navigation Tabs: 'list' | 'form'
     const [activeTab, setActiveTab] = useState('list');
     const [plans, setPlans] = useState([]);
+    const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
@@ -72,12 +75,19 @@ export const useClientPlanMasterLogic = ({ gym, onNavigate } = {}) => {
         if (!resolvedGymId) return;
         setLoading(true);
         try {
-            const res = await clientPlansService.getPlans(resolvedGymId);
+            const [res, branchesRes] = await Promise.all([
+                clientPlansService.getPlans(resolvedGymId),
+                branchService.getBranches({ companyId: resolvedGymId }).catch(() => ({ branches: [] }))
+            ]);
             if (res.success) {
                 setPlans(res.plans);
             } else {
                 setPlans([]);
             }
+            const branchList = Array.isArray(branchesRes?.branches)
+                ? branchesRes.branches
+                : (Array.isArray(branchesRes) ? branchesRes : []);
+            setBranches(branchList);
         } catch (err) {
             console.error('Error fetching plans in logic:', err);
             showAlert({
@@ -97,7 +107,14 @@ export const useClientPlanMasterLogic = ({ gym, onNavigate } = {}) => {
     // Initiate Create Form
     const handleCreateClick = () => {
         setEditingPlan(null);
-        setFormData(INITIAL_PLAN_FORM);
+        const storedBranch = getStoredActiveBranchId();
+        const defaultBranch = (!isAllBranchesMode() && storedBranch && !Number.isNaN(Number(storedBranch)))
+            ? String(storedBranch)
+            : (branches.length === 1 ? String(branches[0].id) : '');
+        setFormData({
+            ...INITIAL_PLAN_FORM,
+            branchId: defaultBranch
+        });
         setFormErrors({});
         setCustomBenefitInput('');
         setActiveTab('form');
@@ -124,6 +141,7 @@ export const useClientPlanMasterLogic = ({ gym, onNavigate } = {}) => {
             description: plan.description || '',
             features: rawFeatures,
             featuresList: featuresArray,
+            branchId: plan.branchId ? String(plan.branchId) : '',
             isActive: plan.isActive !== false
         });
         setFormErrors({});
@@ -187,6 +205,9 @@ export const useClientPlanMasterLogic = ({ gym, onNavigate } = {}) => {
         if (!formData.name.trim()) {
             errors.name = 'Plan Name is required';
         }
+        if (!editingPlan && isAllBranchesMode() && !formData.branchId) {
+            errors.branchId = 'Please select a Branch for this plan';
+        }
         if (!formData.price || isNaN(Number(formData.price)) || Number(formData.price) <= 0) {
             errors.price = 'Please enter a valid price greater than 0';
         }
@@ -220,7 +241,8 @@ export const useClientPlanMasterLogic = ({ gym, onNavigate } = {}) => {
                 duration: Number(formData.duration),
                 description: formData.description.trim(),
                 features: formData.featuresList.join(', '),
-                isActive: formData.isActive
+                isActive: formData.isActive,
+                ...(!editingPlan && formData.branchId ? { branchId: Number(formData.branchId) } : {})
             };
 
             if (editingPlan) {
@@ -378,6 +400,8 @@ export const useClientPlanMasterLogic = ({ gym, onNavigate } = {}) => {
         activeTab,
         setActiveTab,
         plans,
+        branches,
+        isAllMode: isAllBranchesMode(),
         loading,
         submitting,
         filterSearch,
