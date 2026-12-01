@@ -77,8 +77,9 @@ const SubscriptionOverlay = ({ gym, company, subscription: initialSub, onPayment
         setVerifying(true);
         setError(null);
         try {
-            await billingService.verifyCheckout(payload);
-            if (onPaymentSuccess) onPaymentSuccess();
+            const verifyRes = await billingService.verifyCheckout(payload);
+            try { sessionStorage.removeItem('pending_saas_payment'); } catch (_) {}
+            if (onPaymentSuccess) onPaymentSuccess(verifyRes);
         } catch (err) {
             setError(err.message || 'Payment not confirmed yet. Please wait a moment and try Verify again.');
         } finally {
@@ -92,10 +93,12 @@ const SubscriptionOverlay = ({ gym, company, subscription: initialSub, onPayment
         setError(null);
         try {
             const actionType = subData?.plan?.id === selectedPlanId ? 'renew' : (subData?.plan?.id ? 'upgrade' : 'new');
+            const returnUrl = `${window.location.origin}/payment/status`;
             const res = await billingService.initiateCheckout({
                 targetPlanId: selectedPlanId,
                 actionType,
-                cycles: 1
+                cycles: 1,
+                returnUrl
             });
 
             if (res.instantActivated) {
@@ -127,6 +130,20 @@ const SubscriptionOverlay = ({ gym, company, subscription: initialSub, onPayment
                 });
                 rzp.open();
             }
+
+            try {
+                sessionStorage.setItem('pending_saas_payment', JSON.stringify({
+                    transactionNo: res.transactionNo,
+                    gatewayOrderId: res.gatewayOrderId,
+                    provider: res.provider,
+                    amount: res.amount,
+                    planName: activePlan?.name || preview?.targetPlan?.name || 'Subscription Plan',
+                    durationDays: preview?.totalDays || activePlan?.duration || 30,
+                    cycles: 1,
+                    actionType,
+                    initiatedAt: Date.now()
+                }));
+            } catch (_) {}
 
             setCheckoutData(res);
         } catch (err) {
@@ -232,8 +249,6 @@ const SubscriptionOverlay = ({ gym, company, subscription: initialSub, onPayment
                                         {checkoutData.paymentLink && (
                                             <a
                                                 href={checkoutData.paymentLink}
-                                                target="_blank"
-                                                rel="noreferrer"
                                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl btn-theme-primary font-bold"
                                             >
                                                 <span>Pay Online</span>

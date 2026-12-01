@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDateDDMMYYYY } from '@/common';
 import {
     TrendingUp, ArrowUpRight, Scale, BookOpen, Layers,
     FileText, Building2, BarChart3, Plus, Download,
@@ -35,7 +36,7 @@ export const AccountingOverviewTab = ({
         try {
             const d = new Date(dateStr);
             if (isNaN(d.getTime())) return String(dateStr);
-            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            return formatDateDDMMYYYY(d, String(dateStr));
         } catch (_) {
             return String(dateStr);
         }

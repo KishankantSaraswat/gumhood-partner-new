@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useCompanyPageSize } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 import { masterOptionsService } from '@/services/masterOptions';
@@ -57,15 +58,12 @@ export const useWorkoutPlansLogic = ({ gym } = {}) => {
         status: ''
     });
 
-    // Quick Tabs: 'all' | 'active' | 'inactive' | 'beginner' | 'intermediate' | 'advanced'
-    const [activeTab, setActiveTab] = useState('all');
-
     // 4. Workout Plans List & Pagination State
     const [workouts, setWorkouts] = useState([]);
     const [loading, setLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
+    const [limit, setLimit] = useCompanyPageSize(10);
     const [pagination, setPagination] = useState({
         total: 0,
         activeCount: 0,
@@ -185,7 +183,13 @@ export const useWorkoutPlansLogic = ({ gym } = {}) => {
                 params: { gymId }
             });
             if (res?.data) {
-                setKpiStats(res.data);
+                const d = res.data;
+                setKpiStats({
+                    totalPlans: d.totalPlans ?? d.totalWorkouts ?? 0,
+                    activePlans: d.activePlans ?? d.activeWorkouts ?? 0,
+                    membersAssigned: d.membersAssigned ?? d.totalMembersAssigned ?? 0,
+                    popularPlanName: d.popularPlanName ?? d.popularPlan?.workoutName ?? '—'
+                });
             }
         } catch (err) {
             console.error('Failed to fetch workout stats:', err?.message);
@@ -222,28 +226,21 @@ export const useWorkoutPlansLogic = ({ gym } = {}) => {
             if (appliedFilters.workoutGoal) params.workoutGoal = appliedFilters.workoutGoal;
             if (appliedFilters.fitnessLevel && appliedFilters.fitnessLevel !== 'all') params.fitnessLevel = appliedFilters.fitnessLevel;
             if (appliedFilters.durationDays) params.durationDays = appliedFilters.durationDays;
-
-            // Active Tab filtering
-            if (activeTab === 'active') params.isActive = true;
-            else if (activeTab === 'inactive') params.isActive = false;
-            else if (['beginner', 'intermediate', 'advanced'].includes(activeTab)) {
-                params.fitnessLevel = activeTab;
-            } else if (appliedFilters.status !== '') {
-                params.isActive = appliedFilters.status === 'true';
-            }
+            if (appliedFilters.status !== '') params.isActive = appliedFilters.status === 'true';
 
             const res = await api.get('/api/v1/workouts/templates', { params });
 
             if (res && Array.isArray(res.workouts)) {
                 setWorkouts(res.workouts);
+                const resolvedTotal = Number(res.total ?? res.workouts.length) || 0;
                 setPagination({
-                    total: res.total ?? res.workouts.length,
+                    total: resolvedTotal,
                     activeCount: res.activeCount ?? res.workouts.filter(w => w.isActive).length,
                     inactiveCount: res.inactiveCount ?? res.workouts.filter(w => !w.isActive).length,
                     beginnerCount: res.beginnerCount ?? res.workouts.filter(w => w.fitnessLevel === 'beginner').length,
                     intermediateCount: res.intermediateCount ?? res.workouts.filter(w => w.fitnessLevel === 'intermediate').length,
                     advancedCount: res.advancedCount ?? res.workouts.filter(w => w.fitnessLevel === 'advanced').length,
-                    totalPages: res.totalPages ?? (Math.ceil((res.total ?? res.workouts.length) / limit) || 1)
+                    totalPages: Math.max(1, Number(res.totalPages) || Math.ceil(resolvedTotal / (limit || 10)) || 1)
                 });
             } else {
                 setWorkouts([]);
@@ -273,7 +270,7 @@ export const useWorkoutPlansLogic = ({ gym } = {}) => {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [page, limit, gymId, appliedFilters, activeTab, sortBy, sortOrder]);
+    }, [page, limit, gymId, appliedFilters, sortBy, sortOrder]);
 
     useEffect(() => {
         fetchKpiStats();
@@ -632,9 +629,7 @@ export const useWorkoutPlansLogic = ({ gym } = {}) => {
         pageTab,
         setPageTab,
 
-        // Quick Tabs & Table
-        activeTab,
-        setActiveTab,
+        // Table
         workouts,
         loading,
         refreshing,

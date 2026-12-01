@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '@/common/utils/api';
-import { usePagination, useSorting } from '@/common';
+import { usePagination, useSorting, formatDateTimeDDMMYYYY } from '@/common';
 import { useAlert } from '@/context/AlertContext';
 
 export const ANNOUNCEMENT_CATEGORIES = [
@@ -323,7 +323,7 @@ export const useClientAnnouncementLogic = ({ gym } = {}) => {
             a.priority,
             a.senderName,
             a.isAdmin ? 'Yes' : 'No',
-            new Date(a.createdAt).toLocaleString()
+            formatDateTimeDDMMYYYY(a.createdAt)
         ]);
 
         const csvContent =

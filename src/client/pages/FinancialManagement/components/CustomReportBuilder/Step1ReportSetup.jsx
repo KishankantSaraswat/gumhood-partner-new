@@ -1,4 +1,5 @@
 import React from 'react';
+import { DateInput } from '@/common';
 import {
     FileText, BarChart2, ListOrdered, Calendar,
     Filter, Layers, Settings, ChevronDown
@@ -144,8 +145,7 @@ export const Step1ReportSetup = ({
                         </div>
                         {formData.datePreset === 'custom' && (
                             <div className="flex items-center gap-1.5 bg-white dark:bg-[#121622] border border-slate-200/90 dark:border-white/10 rounded-xl px-2.5 py-1 shadow-2xs">
-                                <input
-                                    type="date"
+                                <DateInput
                                     value={formData.dateRange.start}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,
@@ -154,8 +154,7 @@ export const Step1ReportSetup = ({
                                     className="bg-transparent text-[11px] font-bold focus:outline-none"
                                 />
                                 <span className="text-slate-400">–</span>
-                                <input
-                                    type="date"
+                                <DateInput
                                     value={formData.dateRange.end}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,

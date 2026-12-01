@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+import { DateInput, formatDateDDMMYYYY } from '@/common';
 import { QRCodeCanvas } from 'qrcode.react';
 import api from '@/common/utils/api';
 import { useTheme } from '@/context/ThemeContext';
@@ -16,38 +17,64 @@ import {
     ShieldCheck,
     CheckCircle2,
     Info,
-    ChevronDown,
     ArrowUp,
-    ArrowDown
+    ArrowDown,
+    Calendar,
+    Building2,
+    MapPin,
+    RotateCw,
+    Check,
+    AlertCircle
 } from 'lucide-react';
 
 const CIRC = 251.327;
 
-const TIMEFRAME_TO_PARAM = {
-    'This Week': 'week',
-    'This Month': 'month',
-    'Last 3 Months': '3months'
-};
-
-const METHOD_OPTIONS = [
-    { id: 'all', label: 'All Members' },
-    { id: 'qr', label: 'QR Check-ins' },
-    { id: 'manual', label: 'Manual Entry' }
+export const DASHBOARD_PERIOD_OPTIONS = [
+    { id: 'today', label: 'Today' },
+    { id: 'yesterday', label: 'Yesterday' },
+    { id: 'this_week', label: 'This Week' },
+    { id: 'last_week', label: 'Last Week' },
+    { id: 'this_month', label: 'This Month' },
+    { id: 'last_month', label: 'Last Month' },
+    { id: 'custom', label: 'Custom Dates' }
 ];
+
+const INITIAL_FILTER_META = {
+    period: 'this_month',
+    label: 'This Month',
+    startDate: '',
+    endDate: '',
+    comparisonLabel: 'vs last month',
+    shortPrevLabel: 'Last mo',
+    revenueTitle: 'Monthly Revenue',
+    checkinsTitle: "This Month's Check-ins",
+    newMembersSubLabel: 'This month',
+    activityTitle: "This Month's Activity"
+};
 
 const INITIAL_KPIS = {
     activeMembers: 0,
     totalMembers: 0,
     newMembersThisMonth: 0,
     newMembersLastMonth: 0,
-    activeMemberGrowth: null,
+    newMembersInPeriod: 0,
+    newMembersInPrevPeriod: 0,
+    enrolledInPeriod: 0,
+    enrolledInPrevPeriod: 0,
+    activeMemberGrowth: 0,
+    newMemberGrowth: 0,
     monthlyRevenue: 0,
     lastMonthRevenue: 0,
-    revenueGrowth: null,
+    periodRevenue: 0,
+    prevPeriodRevenue: 0,
+    periodReceiptCount: 0,
+    revenueGrowth: 0,
     activeMemberships: 0,
     membershipPercentage: 0,
     todayCheckins: 0,
     todayUnique: 0,
+    periodCheckins: 0,
+    periodUnique: 0,
     lastCheckinAt: null,
     activeHealthy: 0,
     expiringSoon: 0,
@@ -66,26 +93,53 @@ const INITIAL_ATTENDANCE_SUMMARY = {
     totalCheckins: 0,
     uniqueMembers: 0,
     avgPerDay: 0,
-    checkinsDeltaPct: null,
-    avgDeltaPct: null,
-    uniqueDeltaPct: null,
+    checkinsDeltaPct: 0,
+    avgDeltaPct: 0,
+    uniqueDeltaPct: 0,
     comparisonLabel: 'vs prev 7 days'
 };
 
-const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange }) => {
-    const { currentThemeConfig, isDark } = useTheme();
+const getTodayIsoLocal = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
 
+const getFirstOfMonthIsoLocal = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}-01`;
+};
+
+const OverviewSection = ({
+    gym,
+    companyName = '',
+    contextLocationLabel = '',
+    activeBranch,
+    refreshKey = 0,
+    parentLoading = false,
+    onRefreshDashboard,
+    onSectionChange
+}) => {
+    const { currentThemeConfig } = useTheme();
     const primaryColor = currentThemeConfig?.primary || '#f97316';
-    const gradientFrom = currentThemeConfig?.gradientFrom || '#f97316';
-    const gradientTo = currentThemeConfig?.gradientTo || '#ea580c';
 
-    // Chart & QR States
-    const [attendanceTimeframe, setAttendanceTimeframe] = useState('This Week');
-    const [attendanceMethod, setAttendanceMethod] = useState('all');
-    const [isMethodMenuOpen, setIsMethodMenuOpen] = useState(false);
+    // Global Dashboard Period Filter State
+    const [selectedPeriod, setSelectedPeriod] = useState('this_month');
+    const [customStartDate, setCustomStartDate] = useState(() => getFirstOfMonthIsoLocal());
+    const [customEndDate, setCustomEndDate] = useState(() => getTodayIsoLocal());
+    const [appliedCustomDates, setAppliedCustomDates] = useState(() => ({
+        startDate: getFirstOfMonthIsoLocal(),
+        endDate: getTodayIsoLocal()
+    }));
+    const [customDateError, setCustomDateError] = useState('');
+
+    // QR & Chart Hover States
     const [isQrFullscreen, setIsQrFullscreen] = useState(false);
     const [activeHoverBar, setActiveHoverBar] = useState(null);
-    const methodMenuRef = useRef(null);
 
     // Dynamic Live Attendance QR State
     const [qrData, setQrData] = useState({
@@ -99,25 +153,55 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
 
     // Real DB Overview State
     const [overviewLoading, setOverviewLoading] = useState(true);
-    const [contextMeta, setContextMeta] = useState({ branchCapacity: 0, branchCount: 0 });
+    const [filterMeta, setFilterMeta] = useState(INITIAL_FILTER_META);
+    const [contextMeta, setContextMeta] = useState({ branchCapacity: 0, branchCount: 0, locationLabel: '' });
     const [dashboardData, setDashboardData] = useState(INITIAL_KPIS);
     const [attendanceSeries, setAttendanceSeries] = useState([]);
     const [attendanceSummary, setAttendanceSummary] = useState(INITIAL_ATTENDANCE_SUMMARY);
-    const [activitiesState, setActivitiesState] = useState({ scope: 'today', todayCount: 0, items: [] });
+    const [activitiesState, setActivitiesState] = useState({
+        scope: 'period',
+        title: "This Month's Activity",
+        todayCount: 0,
+        items: []
+    });
     const [upcomingRenewals, setUpcomingRenewals] = useState([]);
 
     const targetGymId = gym?.id || gym?._id || localStorage.getItem('active_gym_id') || '';
-    const gymName = activeBranch?.branchName || gym?.name || 'Partner Facility';
+    const gymName = activeBranch?.branchName || gym?.name || companyName || 'Partner Facility';
+    const displayCompanyName = companyName || gym?.name || 'Partner Facility';
+    const displayLocation = contextLocationLabel || contextMeta.locationLabel || '';
 
-    useEffect(() => {
-        const handleOutside = (e) => {
-            if (methodMenuRef.current && !methodMenuRef.current.contains(e.target)) {
-                setIsMethodMenuOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleOutside);
-        return () => document.removeEventListener('mousedown', handleOutside);
-    }, []);
+    // Select Period Handler
+    const handleSelectPeriod = (periodId) => {
+        setSelectedPeriod(periodId);
+        setCustomDateError('');
+    };
+
+    // Validate & Apply Custom Date Range
+    const handleApplyCustomDates = (e) => {
+        if (e) e.preventDefault();
+        const s = String(customStartDate || '').trim();
+        const end = String(customEndDate || '').trim();
+        if (!s || !end) {
+            setCustomDateError('Both From and To dates are required.');
+            return;
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+            setCustomDateError('Please enter valid dates in YYYY-MM-DD format.');
+            return;
+        }
+        if (s > end) {
+            setCustomDateError('From date cannot be later than To date.');
+            return;
+        }
+        const diffDays = Math.round((new Date(`${end}T00:00:00Z`) - new Date(`${s}T00:00:00Z`)) / 86400000) + 1;
+        if (diffDays > 366) {
+            setCustomDateError('Custom date range cannot exceed 366 days.');
+            return;
+        }
+        setCustomDateError('');
+        setAppliedCustomDates({ startDate: s, endDate: end });
+    };
 
     // Fetch Live Dynamic QR Token & auto-rotate every 60s
     useEffect(() => {
@@ -168,17 +252,26 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
         const fetchOverview = async () => {
             setOverviewLoading(true);
             try {
-                const res = await api.get(`/gymdb/dashboard/overview/${targetGymId}`, {
-                    params: {
-                        timeframe: TIMEFRAME_TO_PARAM[attendanceTimeframe] || 'week',
-                        method: attendanceMethod
-                    }
-                });
+                const params = {
+                    period: selectedPeriod
+                };
+                if (selectedPeriod === 'custom') {
+                    params.startDate = appliedCustomDates.startDate;
+                    params.endDate = appliedCustomDates.endDate;
+                }
+
+                const res = await api.get(`/gymdb/dashboard/overview/${targetGymId}`, { params });
                 if (cancelled) return;
 
                 const ov = res?.overview;
                 if (res?.success && ov) {
-                    setContextMeta(ov.context || { branchCapacity: 0, branchCount: 0 });
+                    if (ov.filter) {
+                        setFilterMeta({
+                            ...INITIAL_FILTER_META,
+                            ...ov.filter
+                        });
+                    }
+                    setContextMeta(ov.context || { branchCapacity: 0, branchCount: 0, locationLabel: '' });
                     setDashboardData({
                         ...INITIAL_KPIS,
                         ...(ov.kpis || {}),
@@ -192,7 +285,14 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                         ...INITIAL_ATTENDANCE_SUMMARY,
                         ...(ov.attendance?.summary || {})
                     });
-                    setActivitiesState(ov.activities || { scope: 'today', todayCount: 0, items: [] });
+                    setActivitiesState(
+                        ov.activities || {
+                            scope: 'period',
+                            title: ov.filter?.activityTitle || 'Recent Activity',
+                            todayCount: 0,
+                            items: []
+                        }
+                    );
                     setUpcomingRenewals(Array.isArray(ov.upcomingRenewals) ? ov.upcomingRenewals : []);
                 }
             } catch (err) {
@@ -206,7 +306,14 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
         return () => {
             cancelled = true;
         };
-    }, [targetGymId, activeBranch?.id, attendanceTimeframe, attendanceMethod, refreshKey]);
+    }, [
+        targetGymId,
+        activeBranch?.id,
+        selectedPeriod,
+        appliedCustomDates.startDate,
+        appliedCustomDates.endDate,
+        refreshKey
+    ]);
 
     // Print QR Code
     const handlePrintQR = () => {
@@ -344,21 +451,26 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
         if (isTodayFlag) {
             return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         }
-        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+        return formatDateDDMMYYYY(d);
     };
 
-    const formatCheckinClock = (ts) => {
-        if (!ts) return 'No check-ins today';
-        return `Last: ${new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+    const formatCheckinSubtitle = () => {
+        const periodCheckins = Number(dashboardData.periodCheckins ?? dashboardData.todayCheckins ?? 0);
+        const periodUnique = Number(dashboardData.periodUnique ?? dashboardData.todayUnique ?? 0);
+        if (periodCheckins === 0) {
+            if (selectedPeriod === 'today') return 'No check-ins today';
+            if (selectedPeriod === 'yesterday') return 'No check-ins yesterday';
+            return 'No check-ins in period';
+        }
+        if (dashboardData.lastCheckinAt && selectedPeriod === 'today') {
+            return `Last: ${new Date(dashboardData.lastCheckinAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+        }
+        return `${periodUnique} unique member${periodUnique === 1 ? '' : 's'} • Today: ${dashboardData.todayCheckins}`;
     };
 
-    const formatExpiryDate = (ts) => {
-        if (!ts) return '—';
-        return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    };
+    const formatExpiryDate = (ts) => formatDateDDMMYYYY(ts);
 
     const qrPayload = qrData?.dynamicToken || qrData?.qrPayload || JSON.stringify({ gymId: targetGymId });
-    const currentMethodLabel = METHOD_OPTIONS.find((m) => m.id === attendanceMethod)?.label || 'All Members';
 
     const getDaysBadgeStyle = (days) => {
         if (days <= 2) {
@@ -429,17 +541,166 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
     const expiringAngle = (dashboardData.activePct / 100) * 360;
     const expiredAngle = ((dashboardData.activePct + dashboardData.expiringPct) / 100) * 360;
 
+    // Sparkline quantized height helper (returns Tailwind height utility class)
+    const getSparkHeightClass = (pct) => {
+        const val = Number(pct || 12);
+        if (val >= 90) return 'h-full';
+        if (val >= 75) return 'h-5/6';
+        if (val >= 60) return 'h-4/6';
+        if (val >= 45) return 'h-3/6';
+        if (val >= 28) return 'h-2/6';
+        return 'h-1.5';
+    };
+
+    const displayedRevenue = Number(dashboardData.periodRevenue ?? dashboardData.monthlyRevenue ?? 0);
+    const displayedPrevRevenue = Number(dashboardData.prevPeriodRevenue ?? dashboardData.lastMonthRevenue ?? 0);
+    const displayedCheckins = Number(dashboardData.periodCheckins ?? dashboardData.todayCheckins ?? 0);
+    const displayedNewMembers = Number(dashboardData.newMembersInPeriod ?? dashboardData.newMembersThisMonth ?? 0);
+    const displayedPrevNewMembers = Number(dashboardData.newMembersInPrevPeriod ?? dashboardData.newMembersLastMonth ?? 0);
+
     return (
-        <div className="space-y-3.5 w-full">
+        <div className="space-y-3 w-full">
+            {/* TOP FILTER & CONTEXT BAR */}
+            <div className="bg-white/95 dark:bg-[#121622]/90 rounded-2xl p-2.5 sm:px-3.5 sm:py-2.5 border border-slate-200/80 dark:border-white/10 shadow-2xs flex flex-col gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Left: Context Pills (Active Period Badge + Company + Branch) */}
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <div className="flex items-center gap-1.5 glass-pill-dark px-2.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
+                            <Calendar className="w-3.5 h-3.5 theme-text shrink-0" />
+                            <span className="font-bold">{filterMeta.label || 'This Month'}</span>
+                        </div>
+
+                        <div className="hidden md:flex items-center gap-1.5 glass-pill-dark px-2.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
+                            <Building2 className="w-3.5 h-3.5 theme-text shrink-0" />
+                            <span className="font-bold truncate max-w-[180px]">{displayCompanyName}</span>
+                        </div>
+
+                        {displayLocation && (
+                            <div className="hidden xl:flex items-center gap-1.5 glass-pill-dark px-2.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
+                                <MapPin className="w-3.5 h-3.5 theme-text shrink-0" />
+                                <span className="font-bold truncate max-w-[180px]">{displayLocation}</span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Right: Quick Filter Pills (Today, Yesterday, This Week, Last Week, This Month, Last Month, Custom Dates) + Refresh */}
+                    <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                        <div className="flex flex-wrap items-center p-1 bg-slate-100/90 dark:bg-white/5 rounded-xl border border-slate-200/70 dark:border-white/10 gap-0.5">
+                            {DASHBOARD_PERIOD_OPTIONS.map((opt) => {
+                                const isActive = selectedPeriod === opt.id;
+                                return (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => handleSelectPeriod(opt.id)}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                                            isActive
+                                                ? 'dash-filter-pill-active font-black'
+                                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onRefreshDashboard?.();
+                            }}
+                            className="w-8 h-8 rounded-xl header-action-gradient flex items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0"
+                            title="Refresh Dashboard"
+                        >
+                            <RotateCw
+                                className={`w-3.5 h-3.5 text-white font-black ${
+                                    overviewLoading || parentLoading ? 'animate-spin' : ''
+                                }`}
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Custom Date Range Picker Row */}
+                {selectedPeriod === 'custom' && (
+                    <form
+                        onSubmit={handleApplyCustomDates}
+                        className="pt-2 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2"
+                    >
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                <Calendar className="w-3.5 h-3.5 theme-text" />
+                                Custom Date Range:
+                            </span>
+
+                            <div className="flex items-center gap-1.5">
+                                <label htmlFor="dash-custom-start" className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                    From
+                                </label>
+                                <DateInput
+                                    id="dash-custom-start"
+                                    value={customStartDate}
+                                    max={customEndDate || undefined}
+                                    onChange={(e) => {
+                                        setCustomStartDate(e.target.value);
+                                        if (customDateError) setCustomDateError('');
+                                    }}
+                                    className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-200"
+                                    required
+                                />
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                                <label htmlFor="dash-custom-end" className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                    To
+                                </label>
+                                <DateInput
+                                    id="dash-custom-end"
+                                    value={customEndDate}
+                                    min={customStartDate || undefined}
+                                    onChange={(e) => {
+                                        setCustomEndDate(e.target.value);
+                                        if (customDateError) setCustomDateError('');
+                                    }}
+                                    className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-200"
+                                    required
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="btn-theme-primary inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold text-white cursor-pointer"
+                            >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Apply Dates</span>
+                            </button>
+                        </div>
+
+                        {customDateError ? (
+                            <div className="flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{customDateError}</span>
+                            </div>
+                        ) : (
+                            <span className="text-[11px] font-semibold text-slate-400">
+                                Showing data from <strong className="text-slate-700 dark:text-slate-200">{formatDateDDMMYYYY(filterMeta.startDate)}</strong> to{' '}
+                                <strong className="text-slate-700 dark:text-slate-200">{formatDateDDMMYYYY(filterMeta.endDate)}</strong>
+                            </span>
+                        )}
+                    </form>
+                )}
+            </div>
+
             <svg width="0" height="0" className="absolute pointer-events-none">
                 <defs>
                     <linearGradient id="themeAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={primaryColor} stopOpacity="0.32" />
-                        <stop offset="100%" stopColor={primaryColor} stopOpacity="0.0" />
+                        <stop offset="0%" className="dash-svg-area" stopOpacity="0.32" />
+                        <stop offset="100%" className="dash-svg-area" stopOpacity="0.0" />
                     </linearGradient>
                     <linearGradient id="themeBarGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={primaryColor} stopOpacity="0.35" />
-                        <stop offset="100%" stopColor={primaryColor} stopOpacity="0.12" />
+                        <stop offset="0%" className="dash-svg-area" stopOpacity="0.35" />
+                        <stop offset="100%" className="dash-svg-area" stopOpacity="0.12" />
                     </linearGradient>
                     <filter id="themeLineGlow" x="-20%" y="-20%" width="140%" height="140%">
                         <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor={primaryColor} floodOpacity="0.35" />
@@ -452,24 +713,11 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                 {/* 1. Active Members */}
                 <div
                     onClick={() => onSectionChange?.('client-members')}
-                    className="relative overflow-hidden rounded-2xl p-3.5 border shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5"
-                    style={{
-                        background: isDark
-                            ? `linear-gradient(135deg, ${primaryColor}18 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%)`
-                            : `linear-gradient(135deg, ${primaryColor}14 0%, ${primaryColor}06 45%, #ffffff 100%)`,
-                        borderColor: isDark ? `${primaryColor}35` : `${primaryColor}30`,
-                        boxShadow: `0 4px 20px -2px ${primaryColor}15`
-                    }}
+                    className="dash-kpi-card dash-kpi-theme flex flex-col justify-between cursor-pointer group"
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div
-                                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105"
-                                style={{
-                                    background: `linear-gradient(135deg, ${gradientFrom} 0%, ${primaryColor} 100%)`,
-                                    boxShadow: `0 4px 12px ${primaryColor}40`
-                                }}
-                            >
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dash-kpi-icon-theme">
                                 <Users className="w-4 h-4 text-white" />
                             </div>
                             <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Active Members</span>
@@ -479,29 +727,31 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                     <div className="flex items-end justify-between mt-3">
                         <div>
                             <div className="flex items-center gap-1.5">
-                                <span className="text-2xl font-black tracking-tight" style={{ color: primaryColor }}>
+                                <span className="text-2xl font-black tracking-tight theme-text">
                                     {dashboardData.activeMembers}
                                 </span>
-                                {dashboardData.activeMemberGrowth !== null && (
+                                {dashboardData.activeMemberGrowth !== null && dashboardData.activeMemberGrowth !== undefined && (
                                     <span
-                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-black border"
-                                        style={{
-                                            backgroundColor: `${primaryColor}15`,
-                                            color: primaryColor,
-                                            borderColor: `${primaryColor}30`
-                                        }}
+                                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-black border ${
+                                            dashboardData.activeMemberGrowth >= 0
+                                                ? 'theme-badge'
+                                                : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                                        }`}
                                     >
                                         {dashboardData.activeMemberGrowth >= 0 ? (
                                             <TrendingUp className="w-2.5 h-2.5" />
                                         ) : (
                                             <TrendingDown className="w-2.5 h-2.5" />
                                         )}
-                                        {dashboardData.activeMemberGrowth >= 0 ? `+${dashboardData.activeMemberGrowth}%` : `${dashboardData.activeMemberGrowth}%`}
+                                        {dashboardData.activeMemberGrowth >= 0
+                                            ? `+${dashboardData.activeMemberGrowth}%`
+                                            : `${dashboardData.activeMemberGrowth}%`}
                                     </span>
                                 )}
                             </div>
                             <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                                of {dashboardData.totalMembers} total members{contextMeta.branchCapacity > 0 ? ` • Cap ${contextMeta.branchCapacity}` : ''}
+                                of {dashboardData.totalMembers} total members
+                                {contextMeta.branchCapacity > 0 ? ` • Cap ${contextMeta.branchCapacity}` : ''}
                             </p>
                         </div>
 
@@ -509,63 +759,50 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             {(dashboardData.sparklines?.members || [12, 12, 12, 12, 12]).map((h, i) => (
                                 <span
                                     key={i}
-                                    style={{
-                                        height: `${h}%`,
-                                        backgroundColor: primaryColor,
-                                        opacity: 0.55 + i * 0.1
-                                    }}
-                                    className="w-1.5 rounded-t-sm group-hover:opacity-100 transition-opacity"
+                                    className={`w-1.5 rounded-t-sm bg-theme-primary opacity-75 group-hover:opacity-100 transition-opacity ${getSparkHeightClass(h)}`}
                                 />
                             ))}
                         </div>
                     </div>
                 </div>
 
-                {/* 2. Monthly Revenue */}
+                {/* 2. Period Revenue */}
                 <div
                     onClick={() => onSectionChange?.('financial-overview')}
-                    className="relative overflow-hidden rounded-2xl p-3.5 border shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5"
-                    style={{
-                        background: isDark
-                            ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%)'
-                            : 'linear-gradient(135deg, rgba(59, 130, 246, 0.14) 0%, rgba(59, 130, 246, 0.05) 45%, #ffffff 100%)',
-                        borderColor: isDark ? 'rgba(59, 130, 246, 0.35)' : 'rgba(59, 130, 246, 0.28)',
-                        boxShadow: '0 4px 20px -2px rgba(59, 130, 246, 0.15)'
-                    }}
+                    className="dash-kpi-card dash-kpi-blue flex flex-col justify-between cursor-pointer group"
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div
-                                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105"
-                                style={{
-                                    background: 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)',
-                                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)'
-                                }}
-                            >
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dash-kpi-icon-blue">
                                 <span className="text-sm font-black text-white">₹</span>
                             </div>
-                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Monthly Revenue</span>
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                {filterMeta.revenueTitle || 'Monthly Revenue'}
+                            </span>
                         </div>
                     </div>
 
                     <div className="flex items-end justify-between mt-3">
                         <div>
                             <span className="text-2xl font-black text-blue-600 dark:text-blue-400 tracking-tight">
-                                ₹{Number(dashboardData.monthlyRevenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                ₹{displayedRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                             </span>
-                            <div className="flex items-center gap-1 mt-0.5">
-                                {dashboardData.revenueGrowth !== null && (
+                            <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                                {dashboardData.revenueGrowth !== null && dashboardData.revenueGrowth !== undefined && (
                                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
                                         {dashboardData.revenueGrowth >= 0 ? (
                                             <TrendingUp className="w-2.5 h-2.5" />
                                         ) : (
                                             <TrendingDown className="w-2.5 h-2.5" />
                                         )}
-                                        {dashboardData.revenueGrowth >= 0 ? `+${dashboardData.revenueGrowth}%` : `${dashboardData.revenueGrowth}%`}
+                                        {dashboardData.revenueGrowth >= 0
+                                            ? `+${dashboardData.revenueGrowth}%`
+                                            : `${dashboardData.revenueGrowth}%`}
                                     </span>
                                 )}
                                 <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                                    Last mo: ₹{Number(dashboardData.lastMonthRevenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                                    {filterMeta.shortPrevLabel || 'Last mo'}: ₹
+                                    {displayedPrevRevenue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                                 </span>
                             </div>
                         </div>
@@ -574,8 +811,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             {(dashboardData.sparklines?.revenue || [12, 12, 12, 12, 12]).map((h, i) => (
                                 <span
                                     key={i}
-                                    style={{ height: `${h}%` }}
-                                    className="w-1.5 rounded-t-sm bg-blue-400 group-hover:bg-blue-500 transition-colors"
+                                    className={`w-1.5 rounded-t-sm bg-blue-400 group-hover:bg-blue-500 transition-colors ${getSparkHeightClass(h)}`}
                                 />
                             ))}
                         </div>
@@ -585,24 +821,11 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                 {/* 3. Active Memberships */}
                 <div
                     onClick={() => onSectionChange?.('plans')}
-                    className="relative overflow-hidden rounded-2xl p-3.5 border shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5"
-                    style={{
-                        background: isDark
-                            ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%)'
-                            : 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.05) 45%, #ffffff 100%)',
-                        borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.28)',
-                        boxShadow: '0 4px 20px -2px rgba(245, 158, 11, 0.15)'
-                    }}
+                    className="dash-kpi-card dash-kpi-amber flex flex-col justify-between cursor-pointer group"
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div
-                                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105"
-                                style={{
-                                    background: 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
-                                    boxShadow: '0 4px 12px rgba(217, 119, 6, 0.35)'
-                                }}
-                            >
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dash-kpi-icon-amber">
                                 <Crown className="w-4 h-4 text-white" />
                             </div>
                             <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Active Memberships</span>
@@ -611,9 +834,16 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
 
                     <div className="flex items-end justify-between mt-3">
                         <div>
-                            <span className="text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
-                                {dashboardData.activeMemberships}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
+                                    {dashboardData.activeMemberships}
+                                </span>
+                                {dashboardData.enrolledInPeriod > 0 && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                                        +{dashboardData.enrolledInPeriod} new
+                                    </span>
+                                )}
+                            </div>
                             <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                                 {dashboardData.membershipPercentage}% of members
                             </p>
@@ -627,48 +857,36 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             ].map((h, i) => (
                                 <span
                                     key={i}
-                                    style={{ height: `${h}%` }}
-                                    className="w-1.5 rounded-t-sm bg-amber-400 group-hover:bg-amber-500 transition-colors"
+                                    className={`w-1.5 rounded-t-sm bg-amber-400 group-hover:bg-amber-500 transition-colors ${getSparkHeightClass(h)}`}
                                 />
                             ))}
                         </div>
                     </div>
                 </div>
 
-                {/* 4. Today's Check-ins */}
+                {/* 4. Period Check-ins */}
                 <div
                     onClick={() => onSectionChange?.('attendance')}
-                    className="relative overflow-hidden rounded-2xl p-3.5 border shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5"
-                    style={{
-                        background: isDark
-                            ? 'linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%)'
-                            : 'linear-gradient(135deg, rgba(168, 85, 247, 0.14) 0%, rgba(168, 85, 247, 0.05) 45%, #ffffff 100%)',
-                        borderColor: isDark ? 'rgba(168, 85, 247, 0.35)' : 'rgba(168, 85, 247, 0.28)',
-                        boxShadow: '0 4px 20px -2px rgba(168, 85, 247, 0.15)'
-                    }}
+                    className="dash-kpi-card dash-kpi-purple flex flex-col justify-between cursor-pointer group"
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div
-                                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105"
-                                style={{
-                                    background: 'linear-gradient(135deg, #c084fc 0%, #9333ea 100%)',
-                                    boxShadow: '0 4px 12px rgba(147, 51, 234, 0.35)'
-                                }}
-                            >
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dash-kpi-icon-purple">
                                 <Clock className="w-4 h-4 text-white" />
                             </div>
-                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Today's Check-ins</span>
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                {filterMeta.checkinsTitle || "Today's Check-ins"}
+                            </span>
                         </div>
                     </div>
 
                     <div className="flex items-end justify-between mt-3">
                         <div>
                             <span className="text-2xl font-black text-purple-600 dark:text-purple-400 tracking-tight">
-                                {dashboardData.todayCheckins}
+                                {displayedCheckins}
                             </span>
                             <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                                {formatCheckinClock(dashboardData.lastCheckinAt)}
+                                {formatCheckinSubtitle()}
                             </p>
                         </div>
 
@@ -681,8 +899,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             ).map((h, i) => (
                                 <span
                                     key={i}
-                                    style={{ height: `${h}%` }}
-                                    className="w-1.5 rounded-t-sm bg-purple-400 group-hover:bg-purple-500 transition-colors"
+                                    className={`w-1.5 rounded-t-sm bg-purple-400 group-hover:bg-purple-500 transition-colors ${getSparkHeightClass(h)}`}
                                 />
                             ))}
                         </div>
@@ -692,24 +909,11 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                 {/* 5. New Members */}
                 <div
                     onClick={() => onSectionChange?.('client-members')}
-                    className="relative overflow-hidden rounded-2xl p-3.5 border shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5"
-                    style={{
-                        background: isDark
-                            ? 'linear-gradient(135deg, rgba(244, 63, 94, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%)'
-                            : 'linear-gradient(135deg, rgba(244, 63, 94, 0.14) 0%, rgba(244, 63, 94, 0.05) 45%, #ffffff 100%)',
-                        borderColor: isDark ? 'rgba(244, 63, 94, 0.35)' : 'rgba(244, 63, 94, 0.28)',
-                        boxShadow: '0 4px 20px -2px rgba(244, 63, 94, 0.15)'
-                    }}
+                    className="dash-kpi-card dash-kpi-rose flex flex-col justify-between cursor-pointer group"
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div
-                                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105"
-                                style={{
-                                    background: 'linear-gradient(135deg, #fb7185 0%, #e11d48 100%)',
-                                    boxShadow: '0 4px 12px rgba(225, 29, 72, 0.35)'
-                                }}
-                            >
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dash-kpi-icon-rose">
                                 <UserPlus className="w-4 h-4 text-white" />
                             </div>
                             <span className="text-xs font-bold text-slate-700 dark:text-slate-200">New Members</span>
@@ -718,11 +922,28 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
 
                     <div className="flex items-end justify-between mt-3">
                         <div>
-                            <span className="text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
-                                {dashboardData.newMembersThisMonth}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
+                                    {displayedNewMembers}
+                                </span>
+                                {dashboardData.newMemberGrowth !== null &&
+                                    dashboardData.newMemberGrowth !== undefined &&
+                                    (displayedNewMembers > 0 || displayedPrevNewMembers > 0) && (
+                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+                                            {dashboardData.newMemberGrowth >= 0 ? (
+                                                <TrendingUp className="w-2.5 h-2.5" />
+                                            ) : (
+                                                <TrendingDown className="w-2.5 h-2.5" />
+                                            )}
+                                            {dashboardData.newMemberGrowth >= 0
+                                                ? `+${dashboardData.newMemberGrowth}%`
+                                                : `${dashboardData.newMemberGrowth}%`}
+                                        </span>
+                                    )}
+                            </div>
                             <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                                This month (Last mo: {dashboardData.newMembersLastMonth})
+                                {filterMeta.newMembersSubLabel || 'This month'} ({filterMeta.shortPrevLabel || 'Last mo'}:{' '}
+                                {displayedPrevNewMembers})
                             </p>
                         </div>
 
@@ -730,8 +951,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             {(dashboardData.sparklines?.members || [12, 12, 12, 12, 12]).map((h, i) => (
                                 <span
                                     key={i}
-                                    style={{ height: `${h}%` }}
-                                    className="w-1.5 rounded-t-sm bg-rose-400 group-hover:bg-rose-500 transition-colors"
+                                    className={`w-1.5 rounded-t-sm bg-rose-400 group-hover:bg-rose-500 transition-colors ${getSparkHeightClass(h)}`}
                                 />
                             ))}
                         </div>
@@ -756,79 +976,18 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             </h3>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                            <div className="flex items-center p-1 bg-slate-100/90 dark:bg-white/5 rounded-xl border border-slate-200/60 dark:border-white/10">
-                                {['This Week', 'This Month', 'Last 3 Months'].map((tab) => {
-                                    const isActive = attendanceTimeframe === tab;
-                                    return (
-                                        <button
-                                            key={tab}
-                                            type="button"
-                                            onClick={() => setAttendanceTimeframe(tab)}
-                                            style={
-                                                isActive
-                                                    ? {
-                                                          background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
-                                                          color: '#ffffff',
-                                                          boxShadow: `0 2px 8px ${primaryColor}40`
-                                                      }
-                                                    : undefined
-                                            }
-                                            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                                                !isActive ? 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white' : ''
-                                            }`}
-                                        >
-                                            {tab}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            {/* Method Filter Dropdown */}
-                            <div className="relative" ref={methodMenuRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsMethodMenuOpen((o) => !o)}
-                                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer"
-                                >
-                                    {currentMethodLabel}
-                                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                                </button>
-                                {isMethodMenuOpen && (
-                                    <div className="absolute right-0 mt-1.5 w-40 rounded-xl bg-white dark:bg-[#161a26] border border-slate-200 dark:border-white/10 shadow-xl py-1 z-30">
-                                        {METHOD_OPTIONS.map((opt) => (
-                                            <button
-                                                key={opt.id}
-                                                type="button"
-                                                onClick={() => {
-                                                    setAttendanceMethod(opt.id);
-                                                    setIsMethodMenuOpen(false);
-                                                }}
-                                                className={`w-full text-left px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                                                    attendanceMethod === opt.id
-                                                        ? 'text-theme-primary bg-theme-light font-bold'
-                                                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
-                                                }`}
-                                            >
-                                                {opt.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold theme-badge border">
+                            {filterMeta.label}
+                        </span>
                     </div>
 
                     <div className="flex items-center justify-center sm:justify-start gap-5 pt-0.5 pb-2 text-xs font-bold">
                         <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: primaryColor }} />
+                            <span className="w-2.5 h-2.5 rounded-full theme-dot" />
                             <span>Check-ins</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                            <span
-                                className="w-3 h-3 rounded-md"
-                                style={{ backgroundColor: `${primaryColor}40`, border: `1px solid ${primaryColor}60` }}
-                            />
+                            <span className="w-3 h-3 rounded-md dash-legend-unique" />
                             <span>Unique Members</span>
                         </div>
                     </div>
@@ -870,18 +1029,13 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                                         rx="10"
                                                         ry="10"
                                                         fill="url(#themeBarGradient)"
-                                                        style={{
-                                                            stroke: isHovered ? primaryColor : 'transparent',
-                                                            strokeWidth: isHovered ? 1.5 : 0,
-                                                            opacity: isHovered ? 1 : 0.85
-                                                        }}
+                                                        className={`dash-svg-bar ${isHovered ? 'dash-svg-bar-active' : ''}`}
                                                     />
                                                     <text
                                                         x={p.x}
                                                         y={p.yBar - 8}
                                                         textAnchor="middle"
-                                                        className="text-[14px] font-bold fill-slate-500 dark:fill-slate-400"
-                                                        style={{ fontSize: '13px', fontWeight: '700' }}
+                                                        className="text-[13px] font-bold fill-slate-500 dark:fill-slate-400"
                                                     >
                                                         {p.unique}
                                                     </text>
@@ -892,7 +1046,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                         <path
                                             d={comboChart.linePath}
                                             fill="none"
-                                            stroke={primaryColor}
+                                            className="dash-svg-line"
                                             strokeWidth="3.5"
                                             strokeLinecap="round"
                                             strokeLinejoin="round"
@@ -909,16 +1063,14 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                                     className="cursor-pointer"
                                                 >
                                                     {isHovered && (
-                                                        <circle cx={p.x} cy={p.y} r="10" fill={`${primaryColor}30`} />
+                                                        <circle cx={p.x} cy={p.y} r="10" className="dash-svg-point-halo" />
                                                     )}
                                                     <circle
                                                         cx={p.x}
                                                         cy={p.y}
                                                         r="5.5"
-                                                        fill="#ffffff"
-                                                        stroke={primaryColor}
                                                         strokeWidth="3"
-                                                        className="transition-transform duration-200"
+                                                        className="dash-svg-point transition-transform duration-200"
                                                     />
                                                 </g>
                                             );
@@ -936,8 +1088,9 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                     {comboChart.points.map((p, idx) => (
                                         <div key={idx} className="text-center flex-1">
                                             <span
-                                                style={{ color: p.isToday ? primaryColor : undefined }}
-                                                className={`text-xs font-black block ${!p.isToday ? 'text-slate-800 dark:text-slate-200' : ''}`}
+                                                className={`text-xs font-black block ${
+                                                    p.isToday ? 'theme-text' : 'text-slate-800 dark:text-slate-200'
+                                                }`}
                                             >
                                                 {p.day}
                                             </span>
@@ -953,7 +1106,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                         {/* Right Summary Stats */}
                         <div className="md:col-span-3 border-t md:border-t-0 md:border-l border-slate-100 dark:border-white/10 md:pl-5 pt-3 md:pt-1 flex flex-col justify-around space-y-4">
                             <div>
-                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                                <span className="text-[11px] font-bold text-slate-400 tracking-wider block">
                                     Total Check-ins
                                 </span>
                                 <div className="flex items-baseline gap-2 mt-0.5">
@@ -968,7 +1121,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             </div>
 
                             <div className="border-t border-slate-100 dark:border-white/5 pt-3">
-                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                                <span className="text-[11px] font-bold text-slate-400 tracking-wider block">
                                     Avg / Day
                                 </span>
                                 <div className="flex items-baseline gap-2 mt-0.5">
@@ -980,7 +1133,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             </div>
 
                             <div className="border-t border-slate-100 dark:border-white/5 pt-3">
-                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                                <span className="text-[11px] font-bold text-slate-400 tracking-wider block">
                                     Unique Members
                                 </span>
                                 <div className="flex items-baseline gap-2 mt-0.5">
@@ -1002,15 +1155,8 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                         </h3>
                         <div className="flex items-center gap-1.5">
                             <span className="text-[10px] font-bold text-slate-400">{qrCountdown}s</span>
-                            <div
-                                style={{
-                                    backgroundColor: `${primaryColor}15`,
-                                    color: primaryColor,
-                                    borderColor: `${primaryColor}30`
-                                }}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black border"
-                            >
-                                <span style={{ backgroundColor: primaryColor }} className="w-1.5 h-1.5 rounded-full animate-pulse" />
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black border theme-badge">
+                                <span className="w-1.5 h-1.5 rounded-full animate-pulse theme-dot" />
                                 Live QR
                             </div>
                         </div>
@@ -1028,7 +1174,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                 marginSize={0}
                             />
                             <div className="absolute inset-0 m-auto w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center border border-slate-200">
-                                <span style={{ color: primaryColor }} className="font-black text-xs">🏋️</span>
+                                <span className="font-black text-xs theme-text">🏋️</span>
                             </div>
                         </div>
 
@@ -1042,14 +1188,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                 </p>
                             </div>
 
-                            <div
-                                style={{
-                                    backgroundColor: `${primaryColor}12`,
-                                    color: primaryColor,
-                                    borderColor: `${primaryColor}25`
-                                }}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-bold"
-                            >
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-bold theme-badge">
                                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                 <span>Official Entry Token</span>
                             </div>
@@ -1060,11 +1199,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                         <button
                             type="button"
                             onClick={() => setIsQrFullscreen(true)}
-                            style={{
-                                background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
-                                boxShadow: `0 2px 10px ${primaryColor}35`
-                            }}
-                            className="py-2 px-3 rounded-lg text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+                            className="py-2 px-3 rounded-lg text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer btn-theme-primary"
                         >
                             <Maximize2 className="w-3.5 h-3.5" />
                             <span>Fullscreen</span>
@@ -1086,9 +1221,16 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                 {/* 1. Activity Feed */}
                 <div className="lg:col-span-4 bg-white dark:bg-[#121622]/90 rounded-xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-2xs flex flex-col justify-between">
                     <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
-                            {activitiesState.scope === 'today' ? "Today's Activity" : 'Recent Activity'}
-                        </h3>
+                        <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                                {activitiesState.title || 'Recent Activity'}
+                            </h3>
+                            {activitiesState.scope === 'recent' && (
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 dark:bg-white/5 text-slate-500">
+                                    Latest
+                                </span>
+                            )}
+                        </div>
                         <button
                             type="button"
                             onClick={() => onSectionChange?.('payment-history')}
@@ -1170,7 +1312,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                         cy="50"
                                         r="40"
                                         fill="transparent"
-                                        stroke={primaryColor}
+                                        className="dash-svg-line"
                                         strokeWidth="11"
                                         strokeDasharray={`${activeArcLen} ${CIRC}`}
                                         strokeLinecap="butt"
@@ -1208,7 +1350,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                                     {dashboardData.activeMemberships}
                                 </span>
                                 <span className="text-[9px] font-bold text-slate-400 mt-0.5">Active Plans</span>
-                                <span style={{ color: primaryColor }} className="text-[9px] font-black mt-0.5">
+                                <span className="text-[9px] font-black mt-0.5 theme-text">
                                     {dashboardData.membershipPercentage}%
                                 </span>
                             </div>
@@ -1217,7 +1359,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                         <div className="space-y-2.5 w-full sm:w-auto">
                             <div className="flex items-center justify-between sm:justify-start gap-3">
                                 <div className="flex items-center gap-1.5">
-                                    <span style={{ backgroundColor: primaryColor }} className="w-2 h-2 rounded-full"></span>
+                                    <span className="w-2 h-2 rounded-full theme-dot"></span>
                                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Active</span>
                                 </div>
                                 <div className="flex items-center gap-2 ml-auto">
@@ -1372,11 +1514,7 @@ const OverviewSection = ({ gym, activeBranch, refreshKey = 0, onSectionChange })
                             <button
                                 type="button"
                                 onClick={handlePrintQR}
-                                style={{
-                                    background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
-                                    boxShadow: `0 2px 10px ${primaryColor}35`
-                                }}
-                                className="px-3.5 py-1.5 rounded-lg text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                className="px-3.5 py-1.5 rounded-lg text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all btn-theme-primary"
                             >
                                 <Printer className="w-3.5 h-3.5" />
                                 <span>Print</span>

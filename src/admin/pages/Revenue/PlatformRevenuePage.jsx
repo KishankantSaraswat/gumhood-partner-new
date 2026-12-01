@@ -8,7 +8,9 @@ import {
     DataTable,
     ConfirmDialog,
     SearchableSelect,
-    sanitizeText
+    sanitizeText,
+    DateInput,
+    formatDateDDMMYYYY
 } from '../../../common';
 import { REVENUE_TABS, INITIAL_MANUAL_ENTRY, usePlatformRevenueLogic } from './platformRevenue.logic';
 
@@ -144,7 +146,7 @@ export const PlatformRevenuePage = () => {
             render: (row) => (
                 <div className="text-xs">
                     <div className="text-slate-700 dark:text-slate-300">
-                        {row.receivedAt ? new Date(row.receivedAt).toLocaleDateString('en-IN') : '—'}
+                        {row.receivedAt ? formatDateDDMMYYYY(row.receivedAt) : '—'}
                     </div>
                     <div className="text-[10px] text-slate-400 truncate max-w-[200px]">{row.notes || '—'}</div>
                 </div>
@@ -443,14 +445,12 @@ export const PlatformRevenuePage = () => {
                                     onChange={(v) => setFilterPaymentMode(v || 'all')}
                                 />
                             )}
-                            <input
-                                type="date"
+                            <DateInput
                                 value={fromDate}
                                 onChange={(e) => setFromDate(e.target.value)}
                                 className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none theme-input"
                             />
-                            <input
-                                type="date"
+                            <DateInput
                                 value={toDate}
                                 onChange={(e) => setToDate(e.target.value)}
                                 className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none theme-input"
@@ -601,8 +601,7 @@ export const PlatformRevenuePage = () => {
                                 </div>
                                 <div>
                                     <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">Received Date</label>
-                                    <input
-                                        type="date"
+                                    <DateInput
                                         value={manualForm.receivedAt}
                                         onChange={(e) => setManualForm({ ...manualForm, receivedAt: e.target.value })}
                                         className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none theme-input"
@@ -756,7 +755,7 @@ export const PlatformRevenuePage = () => {
                             <div className="text-right">
                                 <p className="text-slate-400">Issued Date</p>
                                 <p className="font-semibold text-slate-800 dark:text-slate-200">
-                                    {new Date(viewInvoice.issuedAt).toLocaleDateString('en-IN')}
+                                    {formatDateDDMMYYYY(viewInvoice.issuedAt)}
                                 </p>
                                 <p className="font-bold text-emerald-600 dark:text-emerald-400 uppercase mt-0.5">{viewInvoice.status}</p>
                             </div>

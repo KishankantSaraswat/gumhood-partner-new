@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '@/common/utils/api';
-import { GymLoader } from '@/common';
+import { GymLoader, formatDateTimeDDMMYYYY } from '@/common';
 import { useAlert } from '@/context/AlertContext';
 
 const CashPaymentSection = () => {
@@ -126,15 +126,7 @@ const CashPaymentSection = () => {
         }
     };
 
-    const formatDate = (dateString) => {
-        return new Date(dateString).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-    };
+    const formatDate = (dateString) => formatDateTimeDDMMYYYY(dateString);
 
     if (loading) {
         return (

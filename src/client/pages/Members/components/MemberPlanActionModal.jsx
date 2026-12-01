@@ -12,17 +12,12 @@ import {
     CheckCircle2,
     Clock
 } from 'lucide-react';
-import { SearchableSelect, ConfirmDialog, StatusBadge } from '@/common';
+import { SearchableSelect, ConfirmDialog, StatusBadge, DateInput, formatDateDDMMYYYY } from '@/common';
 import { useMemberPlanActionLogic } from '../memberPlanAction.logic';
 
 const formatCurrency = (val) => `₹${Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-const formatDate = (val) => {
-    if (!val) return '—';
-    const d = new Date(val);
-    if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-};
+const formatDate = (val) => formatDateDDMMYYYY(val);
 
 export const MemberPlanActionModal = ({
     isOpen,
@@ -249,8 +244,7 @@ export const MemberPlanActionModal = ({
                                                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                                                     Start Date
                                                 </label>
-                                                <input
-                                                    type="date"
+                                                <DateInput
                                                     value={startDate}
                                                     onChange={(e) => setStartDate(e.target.value)}
                                                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none focus:border-orange-500"
@@ -299,8 +293,7 @@ export const MemberPlanActionModal = ({
                                         <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                                             Custom Expiry Date<span className="text-rose-500">*</span>
                                         </label>
-                                        <input
-                                            type="date"
+                                        <DateInput
                                             value={customExpiryDate}
                                             onChange={(e) => setCustomExpiryDate(e.target.value)}
                                             className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none focus:border-orange-500"

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CreditCard, FileText } from 'lucide-react';
 import billingService from '../../services/billing.service';
 import { useAlert } from '@/context/AlertContext';
@@ -9,6 +10,7 @@ export const CLIENT_BILLING_TABS = [
 ];
 
 export function useClientBillingLogic({ onSubscriptionUpdated } = {}) {
+    const navigate = useNavigate();
     const { showAlert } = useAlert();
     const [activeTab, setActiveTab] = useState('overview');
     const [loading, setLoading] = useState(false);
@@ -97,10 +99,12 @@ export function useClientBillingLogic({ onSubscriptionUpdated } = {}) {
     };
 
     const handleCycleChange = (nextCycles) => {
-        const clean = String(Math.max(1, parseInt(nextCycles || 1, 10)));
+        const parsed = parseInt(nextCycles, 10);
+        const clamped = Number.isNaN(parsed) ? 1 : Math.min(12, Math.max(1, parsed));
+        const clean = String(clamped);
         setCheckoutModal((prev) => {
             if (prev.targetPlan) {
-                fetchPreview(prev.targetPlan.id, prev.actionType, Number(clean));
+                fetchPreview(prev.targetPlan.id, prev.actionType, clamped);
             }
             return { ...prev, cycles: clean };
         });
@@ -110,10 +114,13 @@ export function useClientBillingLogic({ onSubscriptionUpdated } = {}) {
         if (!checkoutModal.targetPlan) return;
         setPaying(true);
         try {
+            const cyclesNum = Number(checkoutModal.cycles || 1);
+            const returnUrl = `${window.location.origin}/payment/status`;
             const res = await billingService.initiateCheckout({
                 targetPlanId: checkoutModal.targetPlan.id,
                 actionType: checkoutModal.actionType,
-                cycles: Number(checkoutModal.cycles || 1)
+                cycles: cyclesNum,
+                returnUrl
             });
 
             if (res.instantActivated) {
@@ -123,6 +130,20 @@ export function useClientBillingLogic({ onSubscriptionUpdated } = {}) {
                 if (onSubscriptionUpdated) onSubscriptionUpdated();
                 return;
             }
+
+            try {
+                sessionStorage.setItem('pending_saas_payment', JSON.stringify({
+                    transactionNo: res.transactionNo,
+                    gatewayOrderId: res.gatewayOrderId,
+                    provider: res.provider,
+                    amount: res.amount,
+                    planName: checkoutModal.targetPlan?.name || 'Subscription Plan',
+                    durationDays: preview?.totalDays || (Number(checkoutModal.targetPlan?.duration || 30) * cyclesNum),
+                    cycles: cyclesNum,
+                    actionType: checkoutModal.actionType,
+                    initiatedAt: Date.now()
+                }));
+            } catch (_) {}
 
             if (res.provider === 'razorpay' && res.keyId && window.Razorpay) {
                 const rzp = new window.Razorpay({
@@ -160,17 +181,23 @@ export function useClientBillingLogic({ onSubscriptionUpdated } = {}) {
         if (!target) return;
         setVerifying(true);
         try {
-            await billingService.verifyCheckout({
+            const verifyRes = await billingService.verifyCheckout({
                 transactionNo: target.transactionNo,
                 gatewayOrderId: target.gatewayOrderId,
                 gatewayPaymentId: target.gatewayPaymentId,
                 gatewaySignature: target.gatewaySignature
             });
+            try { sessionStorage.removeItem('pending_saas_payment'); } catch (_) {}
             showAlert({ type: 'success', title: 'Payment Verified', message: 'Your subscription has been activated!' });
             setCheckoutModal({ isOpen: false, targetPlan: null, actionType: 'renew', cycles: '1' });
             setCheckoutData(null);
             await loadOverview();
             if (onSubscriptionUpdated) onSubscriptionUpdated();
+
+            const txRef = target.transactionNo || verifyRes?.transaction?.transactionNo || '';
+            navigate(`/payment/status${txRef ? `?transactionNo=${encodeURIComponent(txRef)}` : ''}`, {
+                state: { verifiedResult: verifyRes }
+            });
         } catch (err) {
             showAlert({ type: 'warning', title: 'Not Confirmed Yet', message: err.message || 'Payment verification pending at gateway.' });
         } finally {

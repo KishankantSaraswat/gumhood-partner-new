@@ -389,6 +389,13 @@ export const financialService = {
     },
 
     /**
+     * Alias for Chart of Accounts list used by Journal Entries, Ledgers & Trial Balance account filters
+     */
+    getAccounts: async (params = {}) => {
+        return financialService.getChartOfAccounts({ limit: 100, ...params });
+    },
+
+    /**
      * Hierarchical Tree of Account Groups and Subgroups
      * GET /api/v1/finance/accounting/account-groups
      */

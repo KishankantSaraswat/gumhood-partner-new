@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useCompanyPageSize } from '@/common';
 import financialService from './financial.service';
 
 export const COLLECTION_TABS = [
@@ -31,7 +32,7 @@ export const useCollectionsLogic = ({ gym } = {}) => {
     const [statusFilter, setStatusFilter] = useState('All Status');
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useCompanyPageSize(10);
 
     // Data states
     const [pageData, setPageData] = useState(null);

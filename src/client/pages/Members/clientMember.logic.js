@@ -4,7 +4,7 @@ import { clientPlansService } from '../Plans/plans.service';
 import { getStoredCompanyId } from '../../services/clientRbac.service';
 import branchService, { getStoredActiveBranchId, isAllBranchesMode } from '../../services/branch.service';
 import { useAlert } from '../../../context/AlertContext';
-import { usePagination, useSorting } from '../../../common';
+import { usePagination, useSorting, formatDateDDMMYYYY } from '../../../common';
 
 export const INITIAL_CLIENT_MEMBER_FORM = {
     name: '',
@@ -377,7 +377,7 @@ export const useClientMemberLogic = ({ gym } = {}) => {
         const dt = new Date(formData.startDate);
         if (Number.isNaN(dt.getTime())) return '';
         dt.setDate(dt.getDate() + days);
-        return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        return formatDateDDMMYYYY(dt, '');
     }, [editingMember, formData.planId, formData.startDate, plans]);
 
     // Delete / Deactivate Handler

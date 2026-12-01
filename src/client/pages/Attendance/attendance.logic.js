@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { formatDateDDMMYYYY, useCompanyPageSize } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 
@@ -44,7 +45,7 @@ export const useClientAttendanceLogic = ({ gym, onNavigate } = {}) => {
 
     // Pagination State
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
+    const [limit, setLimit] = useCompanyPageSize(10);
     const [pagination, setPagination] = useState({
         totalRecords: 0,
         currentPage: 1,
@@ -228,7 +229,7 @@ export const useClientAttendanceLogic = ({ gym, onNavigate } = {}) => {
                     phone: item.phone || item.memberPhone || '',
                     photo: item.photo || item.avatarUrl || null,
                     planName: item.planName || item.plan?.name || (typeof item.plan === 'string' ? item.plan : '-'),
-                    planValidity: item.planValidity || item.plan?.validityText || (item.plan?.expiryDate ? new Date(item.plan.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''),
+                    planValidity: item.planValidity || item.plan?.validityText || (item.plan?.expiryDate ? formatDateDDMMYYYY(item.plan.expiryDate, '') : ''),
                     scanCount: item.scanCount ?? item.scanCountToday ?? 1
                 }));
 

@@ -6,7 +6,7 @@ import {
     User, Phone, Mail, FileText, ChevronRight, Sparkles,
     LayoutGrid, Table as TableIcon, Tag, Award, Zap
 } from 'lucide-react';
-import { DataTable, SearchableSelect } from '@/common';
+import { DataTable, SearchableSelect, formatDateDDMMYYYY } from '@/common';
 import { useClientEnrollmentLogic, COMMON_REJECTION_REASONS } from './enrollment.logic';
 
 export const ClientEnrollmentMasterPage = () => {
@@ -66,7 +66,7 @@ export const ClientEnrollmentMasterPage = () => {
         if (diffMins < 60) return `${diffMins}m ago`;
         const diffHours = Math.floor(diffMins / 60);
         if (diffHours < 24) return `${diffHours}h ago`;
-        return new Date(dateStr).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+        return formatDateDDMMYYYY(dateStr);
     };
 
     // Columns for DataTable view

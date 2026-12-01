@@ -8,6 +8,7 @@ import ResetPasswordPage from '../pages/ResetPassword/ResetPasswordPage';
 import HomePage from '../pages/Public/HomePage';
 import PartnerPage from '../pages/Public/PartnerPage';
 import PrivacyPolicyPage from '../pages/Public/PrivacyPolicyPage';
+import PaymentStatusPage from '../pages/Billing/PaymentStatusPage';
 
 /**
  * Client Portal & Partner Route Guard
@@ -428,6 +429,22 @@ export const ClientRoutes = () => {
                 element={
                     <ClientRouteGuard>
                         <DashboardPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/payment/status" 
+                element={
+                    <ClientRouteGuard>
+                        <PaymentStatusPage />
+                    </ClientRouteGuard>
+                } 
+            />
+            <Route 
+                path="/billing/payment-status" 
+                element={
+                    <ClientRouteGuard>
+                        <PaymentStatusPage />
                     </ClientRouteGuard>
                 } 
             />

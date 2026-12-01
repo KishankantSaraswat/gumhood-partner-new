@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useCompanyPageSize } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 
@@ -44,7 +45,7 @@ export const useAttendanceReportLogic = ({ gym, onNavigate } = {}) => {
 
     // Pagination
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
+    const [limit, setLimit] = useCompanyPageSize(10);
     const [pagination, setPagination] = useState({
         totalRecords: 0,
         currentPage: 1,

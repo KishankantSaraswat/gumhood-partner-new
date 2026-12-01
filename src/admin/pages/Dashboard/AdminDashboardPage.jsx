@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../../../common/utils/api';
 import { useAlert } from '../../../context/AlertContext';
 import { useTheme } from '../../../context/ThemeContext';
-import { ThemeColorPicker, ThemeToggle } from '../../../common';
+import { ThemeColorPicker, ThemeToggle, formatDateDDMMYYYY, formatDateTimeDDMMYYYY } from '../../../common';
 import CompanyMasterPage from '../Company/CompanyMasterPage';
 import GlobalMenuMasterPage from '../Menus/GlobalMenuMasterPage';
 import UserGroupMasterPage from '../Groups/UserGroupMasterPage';
@@ -150,8 +150,7 @@ const AdminDashboard = () => {
     const currentMonthRange = (() => {
         const now = new Date();
         const start = new Date(now.getFullYear(), now.getMonth(), 1);
-        const fmt = (d) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        return `${fmt(start)} - ${fmt(now)}`;
+        return `${formatDateDDMMYYYY(start)} - ${formatDateDDMMYYYY(now)}`;
     })();
 
     if (loading) {
@@ -1431,7 +1430,7 @@ const AdminDashboard = () => {
                                                     <td className="p-4 text-slate-300">{owner.email || '—'}</td>
                                                     <td className="p-4 text-slate-300">{owner.phone || '—'}</td>
                                                     <td className="p-4 text-slate-400">
-                                                        {owner.createdAt ? new Date(owner.createdAt).toLocaleDateString() : '—'}
+                                                        {formatDateDDMMYYYY(owner.createdAt)}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -1515,7 +1514,7 @@ const AdminDashboard = () => {
                                                         <Trash2 className="w-4 h-4" />
                                                     </button>
                                                     <span className="text-[10px] text-amber-300/80 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
-                                                        {new Date(a.createdAt).toLocaleDateString()}
+                                                        {formatDateDDMMYYYY(a.createdAt)}
                                                     </span>
                                                 </div>
                                             </div>
@@ -1594,7 +1593,7 @@ const AdminDashboard = () => {
                                                         <span className="font-black text-emerald-400 text-sm">₹{req.amount.toLocaleString()}</span>
                                                     </td>
                                                     <td className="p-4 text-slate-400 text-xs font-semibold">
-                                                        {new Date(req.createdAt).toLocaleString()}
+                                                        {formatDateTimeDDMMYYYY(req.createdAt)}
                                                     </td>
                                                     <td className="p-4">
                                                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider ${
@@ -1948,7 +1947,7 @@ const AdminDashboard = () => {
                                                             </span>
                                                             {selectedGym.gym.subscriptionExpiry && (
                                                                 <p className="text-sm font-bold text-slate-500 mt-1">
-                                                                    Valid until: {new Date(selectedGym.gym.subscriptionExpiry).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                                    Valid until: {formatDateDDMMYYYY(selectedGym.gym.subscriptionExpiry)}
                                                                 </p>
                                                             )}
                                                         </div>

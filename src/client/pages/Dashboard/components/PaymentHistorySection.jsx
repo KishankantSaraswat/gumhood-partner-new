@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '@/common/utils/api';
-import { GymLoader } from '@/common';
+import { GymLoader, formatDateDDMMYYYY } from '@/common';
 
 const PaymentHistorySection = ({ gym, onOpenSettlementModal }) => {
     const [balance, setBalance] = useState(0);
@@ -140,11 +140,7 @@ const PaymentHistorySection = ({ gym, onOpenSettlementModal }) => {
                                         </td>
                                         <td className="px-8 py-6">
                                             <p className="text-sm font-bold text-slate-600">
-                                                {new Date(txn.createdAt).toLocaleDateString(undefined, {
-                                                    day: 'numeric',
-                                                    month: 'short',
-                                                    year: 'numeric'
-                                                })}
+                                                {formatDateDDMMYYYY(txn.createdAt)}
                                             </p>
                                             <p className="text-[10px] text-slate-400 font-black tracking-widest">
                                                 {new Date(txn.createdAt).toLocaleTimeString(undefined, {

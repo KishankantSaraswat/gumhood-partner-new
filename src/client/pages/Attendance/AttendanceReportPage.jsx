@@ -9,7 +9,7 @@ import {
     CartesianGrid, Tooltip, BarChart, Bar, PieChart, Pie, Cell 
 } from 'recharts';
 import { useTheme } from '@/context/ThemeContext';
-import { DataTable, FilterPanel } from '@/common';
+import { DataTable, FilterPanel, DateInput } from '@/common';
 import { useAttendanceReportLogic } from './attendanceReport.logic';
 import './attendanceReport.css';
 
@@ -17,6 +17,10 @@ import './attendanceReport.css';
 const PLAN_COLORS = ['#f59e0b', '#3b82f6', '#10b981', '#06b6d4', '#ec4899', '#94a3b8'];
 const STATUS_COLORS = ['#10b981', '#f59e0b', '#ec4899', '#94a3b8'];
 const METHOD_COLORS = ['#3b82f6', '#d946ef', '#f59e0b', '#06b6d4'];
+
+const PLAN_DOT_CLASSES = ['bg-amber-500', 'bg-blue-500', 'bg-emerald-500', 'bg-cyan-500', 'bg-pink-500', 'bg-slate-400'];
+const STATUS_DOT_CLASSES = ['bg-emerald-500', 'bg-amber-500', 'bg-pink-500', 'bg-slate-400'];
+const METHOD_DOT_CLASSES = ['bg-blue-500', 'bg-fuchsia-500', 'bg-amber-500', 'bg-cyan-500'];
 
 /**
  * Enterprise Attendance Report Page
@@ -244,6 +248,7 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                 applyText="Apply filters"
                 resetText="Reset"
                 gridColsClassName="grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"
+                compact={true}
                 defaultExpanded={true}
             >
                 {/* Report Type */}
@@ -268,17 +273,15 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                         Date range
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
-                        <input 
-                            type="date"
+                        <DateInput
                             value={startDate}
                             onChange={(e) => setStartDate(e.target.value)}
-                            className="h-8 px-2 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-[11px] font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-amber-500"
+                            className="h-8 w-full px-2 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-[11px] font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-amber-500"
                         />
-                        <input 
-                            type="date"
+                        <DateInput
                             value={endDate}
                             onChange={(e) => setEndDate(e.target.value)}
-                            className="h-8 px-2 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-[11px] font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-amber-500"
+                            className="h-8 w-full px-2 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-[11px] font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-amber-500"
                         />
                     </div>
                 </div>
@@ -339,19 +342,19 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
             {/* ============================================================== */}
             {/* 2. TOP KPI SUMMARY CARDS                                       */}
             {/* ============================================================== */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {/* Total Check-ins */}
                 <div className="attendance-kpi-card">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                         <div className="attendance-kpi-icon-wrapper bg-amber-50 dark:bg-amber-500/15 text-amber-500">
-                            <Users className="w-5 h-5" />
+                            <Users className="w-4 h-4" />
                         </div>
                         <div>
                             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                 Total check-ins
                             </span>
                             <div className="flex items-baseline gap-2 mt-0.5">
-                                <span className="text-2xl font-black text-slate-900 dark:text-white">
+                                <span className="text-xl font-black text-slate-900 dark:text-white">
                                     {formatNumber(kpis.totalCheckIns.count)}
                                 </span>
                                 {kpis.totalCheckIns.growthPercent !== undefined && (
@@ -371,16 +374,16 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
 
                 {/* Unique Members */}
                 <div className="attendance-kpi-card">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                         <div className="attendance-kpi-icon-wrapper bg-blue-50 dark:bg-blue-500/15 text-blue-500">
-                            <UserCheck className="w-5 h-5" />
+                            <UserCheck className="w-4 h-4" />
                         </div>
                         <div>
                             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                 Unique members
                             </span>
                             <div className="flex items-baseline gap-2 mt-0.5">
-                                <span className="text-2xl font-black text-slate-900 dark:text-white">
+                                <span className="text-xl font-black text-slate-900 dark:text-white">
                                     {formatNumber(kpis.uniqueMembers.count)}
                                 </span>
                                 {kpis.uniqueMembers.growthPercent !== undefined && (
@@ -400,16 +403,16 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
 
                 {/* Avg Check-ins per Day */}
                 <div className="attendance-kpi-card">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                         <div className="attendance-kpi-icon-wrapper bg-rose-50 dark:bg-rose-500/15 text-rose-500">
-                            <Clock className="w-5 h-5" />
+                            <Clock className="w-4 h-4" />
                         </div>
                         <div>
                             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                 Avg. check-ins per day
                             </span>
                             <div className="flex items-baseline gap-2 mt-0.5">
-                                <span className="text-2xl font-black text-slate-900 dark:text-white">
+                                <span className="text-xl font-black text-slate-900 dark:text-white">
                                     {formatNumber(kpis.avgCheckInsPerDay.count)}
                                 </span>
                                 {kpis.avgCheckInsPerDay.growthPercent !== undefined && (
@@ -429,16 +432,16 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
 
                 {/* Active Members */}
                 <div className="attendance-kpi-card">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                         <div className="attendance-kpi-icon-wrapper bg-purple-50 dark:bg-purple-500/15 text-purple-500">
-                            <Calendar className="w-5 h-5" />
+                            <Calendar className="w-4 h-4" />
                         </div>
                         <div>
                             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                 Active members
                             </span>
                             <div className="flex items-baseline gap-2 mt-0.5">
-                                <span className="text-2xl font-black text-slate-900 dark:text-white">
+                                <span className="text-xl font-black text-slate-900 dark:text-white">
                                     {formatNumber(kpis.activeMembers.count)}
                                 </span>
                                 {kpis.activeMembers.growthPercent !== undefined && (
@@ -460,11 +463,11 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
             {/* ============================================================== */}
             {/* 3. ROW 1 CHARTS: DAILY ATTENDANCE TREND & ATTENDANCE BY PLAN   */}
             {/* ============================================================== */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
                 
                 {/* Daily Attendance Trend (7 cols) */}
                 <div className="lg:col-span-7 report-chart-card">
-                    <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center justify-between mb-1.5">
                         <div>
                             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                                 Daily attendance trend
@@ -486,7 +489,7 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                         </div>
                     </div>
 
-                    <div className="h-56 w-full">
+                    <div className="h-44 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={dailyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                 <defs>
@@ -520,16 +523,16 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
 
                 {/* Attendance by Plan (5 cols) */}
                 <div className="lg:col-span-5 report-chart-card">
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-1.5">
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                             Attendance by plan
                         </h3>
                         <span className="text-xs font-semibold text-slate-400">Check-ins</span>
                     </div>
 
-                    <div className="flex items-center gap-4 flex-1">
+                    <div className="flex items-center gap-3 flex-1">
                         {/* Donut Chart with Centered Total */}
-                        <div className="relative w-36 h-36 shrink-0">
+                        <div className="relative w-32 h-32 shrink-0">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
                                     <Pie
@@ -538,8 +541,8 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                                         nameKey="planName"
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={42}
-                                        outerRadius={62}
+                                        innerRadius={38}
+                                        outerRadius={56}
                                         paddingAngle={3}
                                     >
                                         {attendanceByPlan.map((_, i) => (
@@ -549,7 +552,7 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="donut-center-badge">
-                                <span className="text-base font-black text-slate-900 dark:text-white block">
+                                <span className="text-sm font-black text-slate-900 dark:text-white block">
                                     {formatNumber(kpis.totalCheckIns.count)}
                                 </span>
                                 <span className="text-[9px] text-slate-400 block -mt-0.5">Total check-ins</span>
@@ -557,11 +560,11 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                         </div>
 
                         {/* Plan Legend List */}
-                        <div className="flex-1 space-y-1.5 text-xs">
+                        <div className="flex-1 space-y-1 text-xs">
                             {attendanceByPlan.map((p, i) => (
                                 <div key={p.planName || i} className="flex items-center justify-between">
                                     <div className="flex items-center gap-2 min-w-0">
-                                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: PLAN_COLORS[i % PLAN_COLORS.length] }} />
+                                        <span className={`w-2 h-2 rounded-full shrink-0 ${PLAN_DOT_CLASSES[i % PLAN_DOT_CLASSES.length]}`} />
                                         <span className="font-medium text-slate-700 dark:text-slate-300 truncate">{p.planName}</span>
                                     </div>
                                     <div className="flex items-center gap-2 text-right shrink-0">
@@ -579,15 +582,15 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
             {/* ============================================================== */}
             {/* 4. ROW 2 CHARTS: STATUS, METHOD & PEAK HOURS                   */}
             {/* ============================================================== */}
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-2.5">
                 
-                {/* 1. Check-in Status Donut (3.5 cols) */}
+                {/* 1. Check-in Status Donut (3 cols) */}
                 <div className="lg:col-span-3 report-chart-card">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                         Check-in status
                     </h3>
                     <div className="flex items-center gap-2 flex-1">
-                        <div className="relative w-28 h-28 shrink-0">
+                        <div className="relative w-24 h-24 shrink-0">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
                                     <Pie
@@ -596,8 +599,8 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                                         nameKey="status"
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={32}
-                                        outerRadius={48}
+                                        innerRadius={28}
+                                        outerRadius={42}
                                         paddingAngle={3}
                                     >
                                         {checkInStatus.map((_, i) => (
@@ -607,18 +610,18 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="donut-center-badge">
-                                <span className="text-sm font-black text-slate-900 dark:text-white block">
+                                <span className="text-xs font-black text-slate-900 dark:text-white block">
                                     {formatNumber(kpis.totalCheckIns.count)}
                                 </span>
-                                <span className="text-[8px] text-slate-400 block -mt-1">Check-ins</span>
+                                <span className="text-[8px] text-slate-400 block -mt-0.5">Check-ins</span>
                             </div>
                         </div>
 
-                        <div className="flex-1 space-y-1.5 text-xs">
+                        <div className="flex-1 space-y-1 text-xs">
                             {checkInStatus.map((st, i) => (
                                 <div key={st.status || i} className="flex items-center justify-between">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: STATUS_COLORS[i % STATUS_COLORS.length] }} />
+                                        <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT_CLASSES[i % STATUS_DOT_CLASSES.length]}`} />
                                         <span className="font-medium text-slate-700 dark:text-slate-300 truncate">{st.status}</span>
                                     </div>
                                     <div className="flex items-center gap-1.5 text-right shrink-0">
@@ -631,13 +634,13 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                     </div>
                 </div>
 
-                {/* 2. Attendance by Method Donut (3.5 cols) */}
+                {/* 2. Attendance by Method Donut (4 cols) */}
                 <div className="lg:col-span-4 report-chart-card">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                         Attendance by method
                     </h3>
                     <div className="flex items-center gap-2 flex-1">
-                        <div className="relative w-28 h-28 shrink-0">
+                        <div className="relative w-24 h-24 shrink-0">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
                                     <Pie
@@ -646,8 +649,8 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                                         nameKey="method"
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={32}
-                                        outerRadius={48}
+                                        innerRadius={28}
+                                        outerRadius={42}
                                         paddingAngle={3}
                                     >
                                         {attendanceByMethod.map((_, i) => (
@@ -657,18 +660,18 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="donut-center-badge">
-                                <span className="text-sm font-black text-slate-900 dark:text-white block">
+                                <span className="text-xs font-black text-slate-900 dark:text-white block">
                                     {formatNumber(kpis.totalCheckIns.count)}
                                 </span>
-                                <span className="text-[8px] text-slate-400 block -mt-1">Check-ins</span>
+                                <span className="text-[8px] text-slate-400 block -mt-0.5">Check-ins</span>
                             </div>
                         </div>
 
-                        <div className="flex-1 space-y-1.5 text-xs">
+                        <div className="flex-1 space-y-1 text-xs">
                             {attendanceByMethod.map((m, i) => (
                                 <div key={m.method || i} className="flex items-center justify-between">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: METHOD_COLORS[i % METHOD_COLORS.length] }} />
+                                        <span className={`w-2 h-2 rounded-full shrink-0 ${METHOD_DOT_CLASSES[i % METHOD_DOT_CLASSES.length]}`} />
                                         <span className="font-medium text-slate-700 dark:text-slate-300 truncate">{m.method}</span>
                                     </div>
                                     <div className="flex items-center gap-1.5 text-right shrink-0">
@@ -683,14 +686,14 @@ export const AttendanceReportPage = ({ gym, onNavigate }) => {
 
                 {/* 3. Peak Hours Bar Chart (5 cols) */}
                 <div className="lg:col-span-5 report-chart-card">
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-1.5">
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                             Peak hours
                         </h3>
                         <span className="text-xs font-semibold text-slate-400">Check-ins</span>
                     </div>
 
-                    <div className="h-32 w-full">
+                    <div className="h-24 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={peakHours} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? 'rgba(255,255,255,0.05)' : '#f1f5f9'} />

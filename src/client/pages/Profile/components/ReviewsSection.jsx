@@ -1,5 +1,6 @@
 import React from 'react';
 import { Star, Loader2 } from 'lucide-react';
+import { formatDateDDMMYYYY } from '@/common';
 import SectionTransition from './SectionTransition';
 
 export const ReviewsSection = ({
@@ -92,7 +93,7 @@ export const ReviewsSection = ({
                                     </div>
 
                                     <span className="text-[10px] text-slate-400">
-                                        {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : 'Recent'}
+                                        {rev.createdAt ? formatDateDDMMYYYY(rev.createdAt) : 'Recent'}
                                     </span>
                                 </div>
 

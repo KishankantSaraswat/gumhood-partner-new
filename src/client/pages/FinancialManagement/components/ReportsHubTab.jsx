@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { DateInput, formatDateTimeDDMMYYYY, useCompanyPageSize } from '@/common';
 import {
     FileText, Calendar, Clock, RefreshCw, Eye, Download,
     Plus, ChevronLeft, ChevronRight, LayoutGrid, TrendingUp,
@@ -38,7 +39,7 @@ export const ReportsHubTab = ({ gymId, onNavigateTab }) => {
     });
     const [endDate, setEndDate] = useState(() => getLocalDateStr(new Date()));
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useCompanyPageSize(10);
 
     // Data State
     const [hubData, setHubData] = useState(null);
@@ -92,7 +93,7 @@ export const ReportsHubTab = ({ gymId, onNavigateTab }) => {
             console.warn('Failed to fetch report preview:', err);
             setPreviewData({
                 reportTitle: report.reportName,
-                generatedAt: new Date().toLocaleString(),
+                generatedAt: formatDateTimeDDMMYYYY(new Date()),
                 details: 'Report preview generated from financial records.'
             });
         } finally {
@@ -349,16 +350,13 @@ export const ReportsHubTab = ({ gymId, onNavigateTab }) => {
                     <div className="bg-white/95 dark:bg-[#121622]/90 backdrop-blur-md rounded-2xl p-2.5 border border-slate-200/90 dark:border-white/10 shadow-xs flex flex-wrap items-center gap-2">
                         {/* Date Range Picker */}
                         <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            <input
-                                type="date"
+                            <DateInput
                                 value={startDate}
                                 onChange={(e) => setStartDate(e.target.value)}
                                 className="bg-transparent border-none text-[11px] font-semibold focus:outline-none cursor-pointer"
                             />
                             <span className="text-slate-400">–</span>
-                            <input
-                                type="date"
+                            <DateInput
                                 value={endDate}
                                 onChange={(e) => setEndDate(e.target.value)}
                                 className="bg-transparent border-none text-[11px] font-semibold focus:outline-none cursor-pointer"

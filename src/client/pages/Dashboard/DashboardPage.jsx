@@ -118,7 +118,6 @@ export const DashboardPage = () => {
     const [overviewRefreshKey, setOverviewRefreshKey] = useState(0);
     const hasLogo = Boolean(companyLogo && !logoError);
 
-    const currentMonthLabel = new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
     const contextLocationLabel = activeBranch?.city || activeBranch?.address || activeBranch?.branchName || gymData?.address || '';
 
     if (loading && !gymData) {
@@ -146,48 +145,19 @@ export const DashboardPage = () => {
         switch (activeSection) {
             case 'overview':
                 return (
-                    <div className="space-y-3 w-full">
-                        {/* Compact Filter / Context Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-2.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <div className="flex items-center gap-1.5 glass-pill-dark px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
-                                    <Calendar className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
-                                    <span className="font-bold">This Month ({currentMonthLabel})</span>
-                                </div>
-
-                                <div className="flex items-center gap-1.5 glass-pill-dark px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
-                                    <Building2 className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
-                                    <span className="font-bold">{companyName}</span>
-                                </div>
-
-                                {contextLocationLabel && (
-                                    <div className="hidden sm:flex items-center gap-1.5 glass-pill-dark px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
-                                        <MapPin className="w-3.5 h-3.5" style={{ color: currentThemeConfig.primary }} />
-                                        <span className="font-bold truncate max-w-xs">{contextLocationLabel}</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            <button
-                                onClick={() => {
-                                    fetchDashboardData();
-                                    setOverviewRefreshKey((k) => k + 1);
-                                }}
-                                className="w-8 h-8 rounded-xl header-action-gradient flex items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95 shadow-xs shadow-orange-500/20"
-                                title="Refresh Dashboard"
-                            >
-                                <RotateCw className={`w-3.5 h-3.5 text-white font-black ${loading ? 'animate-spin' : ''}`} />
-                            </button>
-                        </div>
-
-                        {/* Executive Dashboard */}
-                        <OverviewSection
-                            gym={gymData}
-                            activeBranch={activeBranch}
-                            refreshKey={overviewRefreshKey}
-                            onSectionChange={(sec) => navigateToSection(sec)}
-                        />
-                    </div>
+                    <OverviewSection
+                        gym={gymData}
+                        companyName={companyName}
+                        contextLocationLabel={contextLocationLabel}
+                        activeBranch={activeBranch}
+                        refreshKey={overviewRefreshKey}
+                        parentLoading={loading}
+                        onRefreshDashboard={() => {
+                            fetchDashboardData();
+                            setOverviewRefreshKey((k) => k + 1);
+                        }}
+                        onSectionChange={(sec) => navigateToSection(sec)}
+                    />
                 );
 
             case 'profile':
@@ -321,12 +291,7 @@ export const DashboardPage = () => {
     };
 
     return (
-        <div 
-            className="dashboard-layout-dark flex h-screen overflow-hidden font-sans select-none"
-            style={!isDark ? {
-                background: 'radial-gradient(1200px circle at 90% 10%, color-mix(in srgb, var(--grad-primary-from, #f97316) 10%, transparent) 0%, transparent 60%), radial-gradient(900px circle at 10% 30%, color-mix(in srgb, var(--grad-primary-to, #ea580c) 8%, transparent) 0%, transparent 55%), linear-gradient(135deg, color-mix(in srgb, var(--grad-primary-from, #f97316) 6%, #f8fafc) 0%, #f8fafc 40%, color-mix(in srgb, var(--grad-primary-to, #ea580c) 8%, #f1f5f9) 100%)'
-            } : undefined}
-        >
+        <div className="dashboard-layout-dark flex h-screen overflow-hidden font-sans select-none">
             {/* Mobile Sidebar Overlay */}
             {isSidebarOpen && (
                 <div
@@ -348,13 +313,6 @@ export const DashboardPage = () => {
                 className={`fixed md:relative flex flex-col z-40 transition-all duration-300 ease-in-out ${
                     isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
                 } ${isCollapsed ? 'w-20' : 'w-64'} themed-sidebar-bg select-none`}
-                style={!isDark ? {
-                    background: 'linear-gradient(180deg, color-mix(in srgb, var(--grad-primary-from, #f97316) 10%, #ffffff) 0%, #ffffff 48%, color-mix(in srgb, var(--grad-primary-to, #ea580c) 8%, #fafbfc) 100%)',
-                    backdropFilter: 'blur(24px)',
-                    WebkitBackdropFilter: 'blur(24px)',
-                    borderRight: '1px solid rgba(203,213,225,0.55)',
-                    boxShadow: '6px 0 24px rgba(15,23,42,0.04)',
-                } : undefined}
             >
                 
                 {/* Brand Header */}
@@ -382,13 +340,7 @@ export const DashboardPage = () => {
                             </div>
                         ) : (
                             <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 min-w-0'}`}>
-                                <div
-                                    className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-md shrink-0 transition-all duration-300 group-hover:scale-105"
-                                    style={{
-                                        background: `linear-gradient(135deg, ${currentThemeConfig.gradientFrom} 0%, ${currentThemeConfig.gradientTo} 100%)`,
-                                        boxShadow: `0 4px 14px ${currentThemeConfig.primary}40`
-                                    }}
-                                >
+                                <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-md shrink-0 transition-all duration-300 group-hover:scale-105 theme-gradient-bg shadow-primary">
                                     {companyInitials || 'AI'}
                                 </div>
                                 {!isCollapsed && (
@@ -396,10 +348,7 @@ export const DashboardPage = () => {
                                         <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white group-hover:text-amber-400 transition-colors truncate">
                                             {companyName}
                                         </span>
-                                        <span
-                                            className="text-[9px] font-black tracking-widest leading-none transition-colors duration-300"
-                                            style={{ color: currentThemeConfig.primary }}
-                                        >
+                                        <span className="text-[9px] font-black tracking-widest leading-none transition-colors duration-300 theme-text">
                                             Partner Portal
                                         </span>
                                     </div>
@@ -563,19 +512,10 @@ export const DashboardPage = () => {
                 {/* Footer Support Card & Logout */}
                 <div className="p-3 border-t border-slate-200/60 dark:border-white/5 space-y-2 bg-transparent">
                     {!isCollapsed && (
-                        <div
-                            className="p-3.5 rounded-2xl text-xs shadow-2xs transition-all duration-300"
-                            style={{
-                                background: `linear-gradient(135deg, ${currentThemeConfig.primary}12 0%, transparent 100%)`,
-                                border: `1px solid ${currentThemeConfig.primary}25`
-                            }}
-                        >
+                        <div className="p-3.5 rounded-2xl text-xs shadow-2xs transition-all duration-300 border theme-panel-tint">
                             <div className="flex items-center gap-2 mb-1">
-                                <div
-                                    className="w-5 h-5 rounded-md flex items-center justify-center"
-                                    style={{ background: `${currentThemeConfig.primary}20` }}
-                                >
-                                    <Sparkles className="w-3 h-3" style={{ color: currentThemeConfig.primary }} />
+                                <div className="w-5 h-5 rounded-md flex items-center justify-center theme-bg-soft">
+                                    <Sparkles className="w-3 h-3 theme-text" />
                                 </div>
                                 <span className="font-extrabold text-slate-900 dark:text-white text-xs">AI Copilot Active</span>
                             </div>
@@ -597,16 +537,7 @@ export const DashboardPage = () => {
 
             {/* Main Content Area */}
             <main className="flex-1 flex flex-col overflow-hidden bg-transparent">
-                <header 
-                    className="themed-header-bg h-11 flex items-center justify-between px-3 sm:px-4 sticky top-0 z-30 shrink-0 transition-all"
-                    style={!isDark ? {
-                        background: 'linear-gradient(90deg, color-mix(in srgb, var(--grad-primary-from, #f97316) 10%, #ffffff) 0%, #ffffff 48%, color-mix(in srgb, var(--grad-primary-to, #ea580c) 8%, #ffffff) 100%)',
-                        backdropFilter: 'blur(20px)',
-                        WebkitBackdropFilter: 'blur(20px)',
-                        borderBottom: '1px solid rgba(203,213,225,0.55)',
-                        boxShadow: '0 2px 12px rgba(15,23,42,0.04)',
-                    } : undefined}
-                >
+                <header className="themed-header-bg h-11 flex items-center justify-between px-3 sm:px-4 sticky top-0 z-30 shrink-0 transition-all">
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -689,13 +620,7 @@ export const DashboardPage = () => {
                                 className="flex items-center gap-2 pl-1 pr-2.5 py-0.5 glass-pill-dark rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all cursor-pointer"
                                 title={userName}
                             >
-                                <div 
-                                    className="w-7 h-7 rounded-full text-white font-black flex items-center justify-center text-xs shrink-0 transition-all duration-300 overflow-hidden shadow-xs ring-2"
-                                    style={{
-                                        background: `linear-gradient(135deg, ${currentThemeConfig.gradientFrom} 0%, ${currentThemeConfig.gradientTo} 100%)`,
-                                        borderColor: currentThemeConfig.primary
-                                    }}
-                                >
+                                <div className="w-7 h-7 rounded-full text-white font-black flex items-center justify-center text-xs shrink-0 transition-all duration-300 overflow-hidden shadow-xs ring-2 theme-gradient-bg border-theme-primary">
                                     {userAvatar ? (
                                         <img src={userAvatar} alt={userName} className="w-full h-full object-cover rounded-full" />
                                     ) : (
@@ -704,10 +629,7 @@ export const DashboardPage = () => {
                                 </div>
                                 <div className="hidden md:flex flex-col text-left leading-tight">
                                     <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate max-w-[130px]">{userName}</span>
-                                    <span
-                                        className="text-[9px] font-bold tracking-wider transition-colors duration-300 truncate max-w-[130px]"
-                                        style={{ color: currentThemeConfig.primary }}
-                                    >
+                                    <span className="text-[9px] font-bold tracking-wider transition-colors duration-300 truncate max-w-[130px] theme-text">
                                         {userRole}
                                     </span>
                                 </div>
@@ -770,7 +692,7 @@ export const DashboardPage = () => {
                 {/* Main Content Area */}
                 <div
                     key={`branch-ctx-${branchVersion}`}
-                    className={`flex-1 ${['plans', 'membership-plans', 'create-plan', 'edit-plan', 'users', 'user-master', 'users-and-roles', 'groups', 'user-groups', 'roles', 'group-permissions', 'user-permissions', 'branch-permissions', 'branches', 'announcements', 'workouts', 'workout-plans', 'workout-templates', 'exercise-library', 'exercises', 'tax-master', 'taxes', 'client-members', 'member-master', 'client-member', 'my-plan', 'subscription'].includes(activeSection) ? 'overflow-hidden flex flex-col px-2.5 pt-2.5 pb-0 sm:px-3 sm:pt-3 sm:pb-0' : 'overflow-y-auto p-2.5 sm:p-3.5'} custom-scrollbar`}
+                    className={`flex-1 ${['plans', 'membership-plans', 'create-plan', 'edit-plan', 'users', 'user-master', 'users-and-roles', 'groups', 'user-groups', 'roles', 'group-permissions', 'user-permissions', 'branch-permissions', 'branches', 'announcements', 'workouts', 'workout-plans', 'workout-templates', 'exercise-library', 'exercises', 'tax-master', 'taxes', 'client-members', 'member-master', 'client-member', 'my-plan', 'subscription', 'payment-history', 'transactions'].includes(activeSection) ? 'overflow-hidden flex flex-col px-2.5 pt-2.5 pb-0 sm:px-3 sm:pt-3 sm:pb-0' : 'overflow-y-auto p-2 sm:p-2.5'} custom-scrollbar`}
                 >
                     {subscription && !requiresPayment && (subscription.inGracePeriod || (subscription.daysRemaining !== null && subscription.daysRemaining <= 7)) && activeSection !== 'my-plan' && (
                         <div className={`mb-2.5 px-4 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs font-semibold shrink-0 ${

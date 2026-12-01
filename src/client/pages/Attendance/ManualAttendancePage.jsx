@@ -5,6 +5,7 @@ import {
     Info, Star, FileText, ChevronDown, Check, X
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import { DateInput } from '@/common';
 import { useManualAttendanceLogic } from './manualAttendance.logic';
 import './manualAttendance.css';
 
@@ -292,15 +293,11 @@ export const ManualAttendancePage = ({ gym, onNavigate, onAttendanceMarked }) =>
                                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                                         Attendance date
                                     </label>
-                                    <div className="relative">
-                                        <Calendar className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                                        <input 
-                                            type="date"
-                                            value={attendanceDate}
-                                            onChange={(e) => handleDateChange(e.target.value)}
-                                            className="manual-input-box pl-8 w-full"
-                                        />
-                                    </div>
+                                    <DateInput
+                                        value={attendanceDate}
+                                        onChange={(e) => handleDateChange(e.target.value)}
+                                        className="manual-input-box w-full"
+                                    />
                                 </div>
 
                                 {/* Attendance Time */}

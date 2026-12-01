@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { formatDateDDMMYYYY, useCompanyPageSize } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 
@@ -25,7 +26,7 @@ export const useClientMemberLogic = ({ gym, initialType = 'active' } = {}) => {
 
     // Pagination State
     const [currentPage, setCurrentPage] = useState(1);
-    const [rowsPerPage, setRowsPerPage] = useState(12);
+    const [rowsPerPage, setRowsPerPage] = useCompanyPageSize(12);
 
     // Resolve Gym ID
     const gymId = useMemo(() => {
@@ -285,7 +286,7 @@ export const useClientMemberLogic = ({ gym, initialType = 'active' } = {}) => {
             m.phone,
             m.email,
             m.planName,
-            new Date(m.expiryDate).toLocaleDateString(),
+            formatDateDDMMYYYY(m.expiryDate),
             m.remainingDays,
             m.status,
             m.amountDeducted

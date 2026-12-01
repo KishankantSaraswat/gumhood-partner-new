@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { formatDateDDMMYYYY, useCompanyPageSize } from '@/common';
 import {
     BookOpen, Calendar, Search, RefreshCw, Printer, Download,
     CheckCircle2, ChevronLeft, ChevronRight, Layers, ArrowRight,
@@ -10,7 +11,7 @@ export const LedgersTab = ({ gymId, onNavigateTab }) => {
     const now = new Date();
     const defaultStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
     const defaultEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
-    const defaultRangeLabel = `${new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })} – ${new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}`;
+    const defaultRangeLabel = `${formatDateDDMMYYYY(new Date(now.getFullYear(), now.getMonth(), 1))} – ${formatDateDDMMYYYY(new Date(now.getFullYear(), now.getMonth() + 1, 0))}`;
 
     const [selectedAccountCode, setSelectedAccountCode] = useState('1010');
     const [accountOptions, setAccountOptions] = useState([]);
@@ -19,7 +20,7 @@ export const LedgersTab = ({ gymId, onNavigateTab }) => {
     const [sourceFilter, setSourceFilter] = useState('All Sources');
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize] = useState(10);
+    const [pageSize] = useCompanyPageSize(10);
 
     const [data, setData] = useState({
         topCards: {},

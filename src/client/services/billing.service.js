@@ -13,11 +13,12 @@ export const billingService = {
         });
     },
 
-    initiateCheckout: async ({ targetPlanId, actionType = 'renew', cycles = 1 }) => {
+    initiateCheckout: async ({ targetPlanId, actionType = 'renew', cycles = 1, returnUrl }) => {
         return await api.post('/api/v1/partner-subscription/checkout', {
             targetPlanId: Number(targetPlanId),
             actionType,
-            cycles: Number(cycles || 1)
+            cycles: Number(cycles || 1),
+            returnUrl: returnUrl || (typeof window !== 'undefined' ? `${window.location.origin}/payment/status` : undefined)
         });
     },
 

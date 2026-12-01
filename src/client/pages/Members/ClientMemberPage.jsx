@@ -13,7 +13,9 @@ import {
     FormFooter,
     SearchableSelect,
     StatusBadge,
-    sanitizeText 
+    sanitizeText,
+    DateInput,
+    formatDateDDMMYYYY
 } from '../../../common';
 import { useClientMemberLogic } from './clientMember.logic';
 import { MemberPlanActionModal } from './components/MemberPlanActionModal';
@@ -592,10 +594,10 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                                                 {hasAnyPlan ? (
                                                                     <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
                                                                         <span>
-                                                                            Start: <strong className="text-slate-800 dark:text-slate-200">{startVal ? new Date(startVal).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</strong>
+                                                                            Start: <strong className="text-slate-800 dark:text-slate-200">{formatDateDDMMYYYY(startVal)}</strong>
                                                                         </span>
                                                                         <span>
-                                                                            Expiry: <strong className="text-slate-800 dark:text-slate-200">{expiryVal ? new Date(expiryVal).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</strong>
+                                                                            Expiry: <strong className="text-slate-800 dark:text-slate-200">{formatDateDDMMYYYY(expiryVal)}</strong>
                                                                         </span>
                                                                         {!isExpired && unusedCredit > 0 && (
                                                                             <span>
@@ -644,7 +646,7 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                                                     <Clock className="w-4 h-4 text-amber-500 shrink-0" />
                                                                     <span>
                                                                         Scheduled {scheduled.changeType.toLowerCase()} to <strong>{scheduled.toPlan?.name}</strong> effective on{' '}
-                                                                        <strong>{new Date(scheduled.effectiveDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</strong>
+                                                                        <strong>{formatDateDDMMYYYY(scheduled.effectiveDate)}</strong>
                                                                     </span>
                                                                 </div>
                                                                 <button
@@ -707,8 +709,7 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                                                 Start Date
                                             </label>
-                                            <input
-                                                type="date"
+                                            <DateInput
                                                 value={formData.startDate}
                                                 onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                                                 className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161a26] text-slate-800 dark:text-slate-100 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
@@ -842,7 +843,7 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                                     <div>
                                                         <span className="font-bold text-slate-800 dark:text-slate-100">{p.plan?.name || 'Membership Plan'}</span>
                                                         <span className="block text-[10px] text-slate-400">
-                                                            Purchased: {new Date(p.purchaseDate).toLocaleDateString()}
+                                                            Purchased: {formatDateDDMMYYYY(p.purchaseDate)}
                                                         </span>
                                                     </div>
                                                     <div className="text-right">
@@ -879,7 +880,7 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                                             </span>
                                                         </div>
                                                         <span className="text-[10px] text-slate-400 block mt-0.5">
-                                                            Valid until {new Date(item.newExpiryDate).toLocaleDateString('en-IN')} • {item.status}
+                                                            Valid until {formatDateDDMMYYYY(item.newExpiryDate)} • {item.status}
                                                         </span>
                                                     </div>
                                                     <div className="text-right shrink-0">
@@ -912,7 +913,7 @@ export const ClientMemberPage = ({ gym, onNavigate }) => {
                                                         {tr.reason && <span className="block text-[10px] text-slate-400">{tr.reason}</span>}
                                                     </div>
                                                     <span className="text-[10px] text-slate-400 shrink-0">
-                                                        {tr.transferredAt ? new Date(tr.transferredAt).toLocaleDateString('en-IN') : ''}
+                                                        {tr.transferredAt ? formatDateDDMMYYYY(tr.transferredAt, '') : ''}
                                                     </span>
                                                 </div>
                                             ))}

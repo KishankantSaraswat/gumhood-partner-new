@@ -5,7 +5,7 @@ import {
     Layers, Award, Activity, Target, Shield, Check, FileText, Save
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
-import { DataTable, FilterPanel, PageTabs, FormFooter, ActionButtons, ConfirmDialog } from '@/common';
+import { DataTable, FilterPanel, PageTabs, FormFooter, ActionButtons, ConfirmDialog, formatDateDDMMYYYY } from '@/common';
 import { useWorkoutPlansLogic } from './workoutPlans.logic';
 import { WorkoutBuilderSection } from './WorkoutBuilderSection';
 import { AssignWorkoutModal } from './AssignWorkoutModal';
@@ -47,9 +47,7 @@ export const WorkoutPlansPage = ({ gym }) => {
         pageTab,
         setPageTab,
 
-        // Table & Tabs
-        activeTab,
-        setActiveTab,
+        // Table
         workouts,
         loading,
         refreshing,
@@ -254,7 +252,7 @@ export const WorkoutPlansPage = ({ gym }) => {
         <div className="workout-plans-container select-none">
             
             {/* Top PageTabs Navigation Header */}
-            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 pb-1 border-b border-slate-200 dark:border-white/10">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200 dark:border-white/10">
                 <PageTabs
                     tabs={[
                         { id: 'list', label: 'Workout Plans' },
@@ -283,9 +281,9 @@ export const WorkoutPlansPage = ({ gym }) => {
             {/* TAB 1: LIST VIEW                                               */}
             {/* ============================================================== */}
             {pageTab === 'list' && (
-                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-4 pr-1 pb-4">
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-2.5 pr-0.5 pb-2">
                     
-                    {/* 1. TOP FILTER PANEL (6 COLUMNS) */}
+                    {/* 1. TOP FILTER PANEL */}
                     <FilterPanel
                         title="Filters"
                         icon={<Filter className="w-3.5 h-3.5" />}
@@ -294,6 +292,7 @@ export const WorkoutPlansPage = ({ gym }) => {
                         applyText="Apply"
                         resetText="Reset"
                         gridColsClassName="grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"
+                        compact={true}
                         defaultExpanded={true}
                     >
                         {/* Search Input */}
@@ -395,7 +394,7 @@ export const WorkoutPlansPage = ({ gym }) => {
                     </FilterPanel>
 
                     {/* 2. 4 TOP KPI STATS SUMMARY CARDS */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                         {/* KPI 1: Total Plans */}
                         <div className="workout-kpi-card">
                             <div className="flex items-center gap-3">
@@ -493,66 +492,11 @@ export const WorkoutPlansPage = ({ gym }) => {
                         </div>
                     </div>
 
-                    {/* 3. QUICK TABS & MAIN TABLE & RIGHT DRAWER */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                    {/* 3. MAIN TABLE & RIGHT DRAWER */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
                         
                         {/* Left / Main Table */}
                         <div className={`${isDrawerOpen ? 'lg:col-span-8' : 'lg:col-span-12'} transition-all duration-300 flex flex-col min-h-0`}>
-                            
-                            {/* Quick Filter Tabs */}
-                            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/10 mb-2">
-                                <div className="flex flex-wrap items-center gap-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('all')}
-                                        className={`workout-tab-pill ${activeTab === 'all' ? 'active' : 'inactive'}`}
-                                    >
-                                        <span>All workouts</span>
-                                        <span className="opacity-75 font-mono">({pagination.total})</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('active')}
-                                        className={`workout-tab-pill ${activeTab === 'active' ? 'active' : 'inactive'}`}
-                                    >
-                                        <span>Active</span>
-                                        <span className="opacity-75 font-mono">({pagination.activeCount})</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('inactive')}
-                                        className={`workout-tab-pill ${activeTab === 'inactive' ? 'active' : 'inactive'}`}
-                                    >
-                                        <span>Inactive</span>
-                                        <span className="opacity-75 font-mono">({pagination.inactiveCount})</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('beginner')}
-                                        className={`workout-tab-pill ${activeTab === 'beginner' ? 'active' : 'inactive'}`}
-                                    >
-                                        <span>Beginner</span>
-                                        <span className="opacity-75 font-mono">({pagination.beginnerCount})</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('intermediate')}
-                                        className={`workout-tab-pill ${activeTab === 'intermediate' ? 'active' : 'inactive'}`}
-                                    >
-                                        <span>Intermediate</span>
-                                        <span className="opacity-75 font-mono">({pagination.intermediateCount})</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('advanced')}
-                                        className={`workout-tab-pill ${activeTab === 'advanced' ? 'active' : 'inactive'}`}
-                                    >
-                                        <span>Advanced</span>
-                                        <span className="opacity-75 font-mono">({pagination.advancedCount})</span>
-                                    </button>
-                                </div>
-                            </div>
-
                             <DataTable
                                 tableId="workout-templates-table"
                                 columns={tableColumns}
@@ -809,7 +753,7 @@ export const WorkoutPlansPage = ({ gym }) => {
                         cancelText="Cancel"
                         saveLabel="Publish Plan"
                         updateLabel="Update Plan"
-                        createdInfo={editingWorkout?.createdOn ? { at: new Date(editingWorkout.createdOn).toLocaleDateString() } : undefined}
+                        createdInfo={editingWorkout?.createdOn ? { at: formatDateDDMMYYYY(editingWorkout.createdOn) } : undefined}
                         extraActions={
                             <button
                                 type="button"

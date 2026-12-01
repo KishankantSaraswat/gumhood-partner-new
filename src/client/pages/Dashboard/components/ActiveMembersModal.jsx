@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { formatDateDDMMYYYY } from '@/common';
 import api from '@/common/utils/api';
 import MemberDetailsModal from './MemberDetailsModal';
 
@@ -163,7 +164,7 @@ const ActiveMembersModal = ({ gymId, onClose }) => {
                                                 {member.planName}
                                             </p>
                                             <div className="text-xs text-slate-500 font-medium">
-                                                {filterType === 'expired' ? 'Expired on:' : 'Expires:'} <span className="text-slate-700 font-bold">{new Date(member.expiryDate).toLocaleDateString()}</span>
+                                                {filterType === 'expired' ? 'Expired on:' : 'Expires:'} <span className="text-slate-700 font-bold">{formatDateDDMMYYYY(member.expiryDate)}</span>
                                             </div>
                                         </div>
 

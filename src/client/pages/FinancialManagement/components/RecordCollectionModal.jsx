@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { DateInput, formatDateDDMMYYYY } from '@/common';
 import { 
     X, Check, AlertCircle, Calendar, DollarSign, FileText, 
     CreditCard, User, Building2, Eye, Printer, ShieldCheck,
@@ -299,12 +300,29 @@ export const RecordCollectionModal = ({ isOpen, onClose, onSuccess, gym }) => {
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
                                 <div>
                                     <label className="block text-[11px] font-bold text-slate-500 mb-1">Received On <span className="text-rose-500">*</span></label>
-                                    <input
-                                        type="datetime-local"
-                                        value={receivedOn}
-                                        onChange={(e) => setReceivedOn(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#121622] border border-slate-200 dark:border-white/10 font-bold text-slate-900 dark:text-white focus:outline-none theme-focus-ring"
-                                    />
+                                    <div className="flex items-center gap-1.5">
+                                        <DateInput
+                                            value={receivedOn ? receivedOn.slice(0, 10) : ''}
+                                            onChange={(e) => {
+                                                const nextDate = e.target.value;
+                                                const timePart = (receivedOn && receivedOn.includes('T')) ? receivedOn.slice(11, 16) : '00:00';
+                                                setReceivedOn(nextDate ? `${nextDate}T${timePart || '00:00'}` : '');
+                                            }}
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#121622] border border-slate-200 dark:border-white/10 font-bold text-slate-900 dark:text-white focus:outline-none theme-focus-ring"
+                                        />
+                                        <input
+                                            type="time"
+                                            value={(receivedOn && receivedOn.includes('T')) ? receivedOn.slice(11, 16) : ''}
+                                            onChange={(e) => {
+                                                const timeVal = e.target.value || '00:00';
+                                                const now = new Date();
+                                                const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                                                const datePart = receivedOn ? receivedOn.slice(0, 10) : todayIso;
+                                                setReceivedOn(`${datePart}T${timeVal}`);
+                                            }}
+                                            className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#121622] border border-slate-200 dark:border-white/10 font-bold text-slate-900 dark:text-white focus:outline-none theme-focus-ring shrink-0"
+                                        />
+                                    </div>
                                 </div>
 
                                 <div>
@@ -505,7 +523,7 @@ export const RecordCollectionModal = ({ isOpen, onClose, onSuccess, gym }) => {
 
                             <div className="text-[10px] text-slate-500 font-semibold flex justify-between pt-1 border-t border-slate-100 dark:border-white/5">
                                 <span>Receipt No: <strong className="text-slate-900 dark:text-white">{nextReceiptNo || '—'}</strong></span>
-                                <span>Date: {new Date(receivedOn).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                                <span>Date: {formatDateDDMMYYYY(receivedOn)}</span>
                             </div>
 
                             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 space-y-1.5 text-[11px]">

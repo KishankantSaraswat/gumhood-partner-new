@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDateDDMMYYYY } from '@/common';
 import api from '@/common/utils/api';
 import MemberDetailsModal from './MemberDetailsModal';
 
@@ -194,7 +195,7 @@ const ActiveMembersSection = ({ gym, initialType = 'active' }) => {
                                         <div className="space-y-1">
                                             <p className="text-[10px] font-black text-slate-400 tracking-widest">Expiration</p>
                                             <p className="text-sm font-black text-slate-800">
-                                                {new Date(member.expiryDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                {formatDateDDMMYYYY(member.expiryDate)}
                                             </p>
                                         </div>
                                         <div className="text-right">

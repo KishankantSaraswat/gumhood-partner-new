@@ -61,14 +61,30 @@ export const DataTable = ({
         });
     };
 
-    // Calculate records stats
-    const totalRecords = pagination?.totalRecords ?? data.length;
-    const currentPage = pagination?.currentPage ?? 1;
-    const rowsPerPage = pagination?.rowsPerPage ?? data.length ?? 50;
-    const totalPages = pagination?.totalPages ?? Math.max(1, Math.ceil(totalRecords / (rowsPerPage || 1)));
+    // Calculate records stats (supporting canonical & common alias keys safely)
+    const totalRecords = Number(
+        pagination?.totalRecords ?? pagination?.totalItems ?? pagination?.total ?? data.length
+    ) || 0;
+    const rawRowsPerPage = pagination?.rowsPerPage ?? pagination?.itemsPerPage ?? pagination?.limit;
+    const rowsPerPage = Number(rawRowsPerPage) > 0 ? Number(rawRowsPerPage) : (data.length || 50);
+    const totalPages = Math.max(
+        1,
+        Number(pagination?.totalPages ?? Math.ceil(totalRecords / (rowsPerPage || 1))) || 1
+    );
+    const currentPage = Math.min(
+        totalPages,
+        Math.max(1, Number(pagination?.currentPage ?? pagination?.page ?? 1) || 1)
+    );
+    const handleRowsPerPageChange =
+        pagination?.onRowsPerPageChange || pagination?.onItemsPerPageChange || pagination?.onLimitChange;
+    const rowsPerPageOptions = useMemo(() => {
+        const base = pagination?.rowsPerPageOptions || [10, 25, 50, 100];
+        if (!pagination) return base;
+        return base.includes(rowsPerPage) ? base : [...base, rowsPerPage].sort((a, b) => a - b);
+    }, [pagination, rowsPerPage]);
 
-    const startRecord = totalRecords === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
-    const endRecord = Math.min(startRecord + data.length - 1, totalRecords);
+    const startRecord = totalRecords === 0 || data.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
+    const endRecord = totalRecords === 0 || data.length === 0 ? 0 : Math.min(startRecord + data.length - 1, totalRecords);
 
     // Align class generator
     const getAlignClass = (align) => {
@@ -144,10 +160,10 @@ export const DataTable = ({
                             <span>Rows:</span>
                             <select
                                 value={rowsPerPage}
-                                onChange={(e) => pagination.onRowsPerPageChange?.(Number(e.target.value))}
+                                onChange={(e) => handleRowsPerPageChange?.(Number(e.target.value))}
                                 className="px-2 py-1 text-xs font-semibold bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-lg text-slate-700 dark:text-slate-200 outline-none theme-input cursor-pointer"
                             >
-                                {(pagination.rowsPerPageOptions || [10, 25, 50, 100]).map(opt => (
+                                {rowsPerPageOptions.map(opt => (
                                     <option key={opt} value={opt} className="bg-white dark:bg-[#121622] text-slate-800 dark:text-slate-100">
                                         {opt}
                                     </option>
@@ -164,16 +180,16 @@ export const DataTable = ({
                                 onClick={() => pagination.onPageChange?.(1)}
                                 disabled={currentPage <= 1 || loading}
                                 title="First Page"
-                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                             >
                                 <ChevronsLeft className="w-3.5 h-3.5" />
                             </button>
                             <button
                                 type="button"
-                                onClick={() => pagination.onPageChange?.(currentPage - 1)}
+                                onClick={() => pagination.onPageChange?.(Math.max(1, currentPage - 1))}
                                 disabled={currentPage <= 1 || loading}
                                 title="Previous Page"
-                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                             >
                                 <ChevronLeft className="w-3.5 h-3.5" />
                             </button>
@@ -182,10 +198,10 @@ export const DataTable = ({
                             </span>
                             <button
                                 type="button"
-                                onClick={() => pagination.onPageChange?.(currentPage + 1)}
+                                onClick={() => pagination.onPageChange?.(Math.min(totalPages, currentPage + 1))}
                                 disabled={currentPage >= totalPages || loading}
                                 title="Next Page"
-                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                             >
                                 <ChevronRight className="w-3.5 h-3.5" />
                             </button>
@@ -194,7 +210,7 @@ export const DataTable = ({
                                 onClick={() => pagination.onPageChange?.(totalPages)}
                                 disabled={currentPage >= totalPages || loading}
                                 title="Last Page"
-                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                             >
                                 <ChevronsRight className="w-3.5 h-3.5" />
                             </button>

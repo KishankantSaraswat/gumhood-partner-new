@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { DateInput } from '@/common';
 import {
     ArrowLeft, Calendar, FileText, CheckCircle2, AlertCircle,
     Plus, Trash2, ShieldCheck, X, Check, Save, Info,
@@ -231,8 +232,7 @@ export const CreateJournalEntry = ({
                                     Entry Date <span className="text-rose-500">*</span>
                                 </label>
                                 <div className="relative">
-                                    <input
-                                        type="date"
+                                    <DateInput
                                         value={entryDate}
                                         onChange={(e) => setEntryDate(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white font-bold focus:outline-none theme-focus-ring cursor-pointer"

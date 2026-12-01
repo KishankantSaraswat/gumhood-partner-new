@@ -59,33 +59,38 @@ export const DEFAULT_MASTER_OPTIONS = {
         muscleGroups: [
             "Chest",
             "Back",
-            "Quadriceps",
             "Shoulders",
-            "Biceps",
-            "Core",
-            "Triceps",
-            "Hamstrings",
-            "Calves",
+            "Legs",
             "Glutes",
-            "Full Body"
+            "Biceps",
+            "Triceps",
+            "Forearms",
+            "Abs & Core",
+            "Cardio"
         ],
         equipment: [
             "Barbell",
-            "Bodyweight",
-            "Cable Machine",
             "Dumbbells",
-            "Kettlebell",
+            "Cable Machine",
             "Machine",
+            "Smith Machine",
+            "Bodyweight",
+            "Kettlebell",
             "Resistance Bands",
-            "Smith Machine"
+            "EZ-Bar",
+            "Medicine Ball",
+            "Exercise Ball",
+            "Foam Roller",
+            "Other"
         ],
         exerciseTypes: [
             "Strength",
-            "Cardio",
-            "Core",
-            "Flexibility",
-            "Hypertrophy",
-            "Powerlifting"
+            "Stretching & Mobility",
+            "Cardio & Warm-up",
+            "Plyometrics",
+            "Powerlifting",
+            "Olympic Weightlifting",
+            "Strongman"
         ],
         difficultyLevels: [
             { label: "Beginner", value: "beginner" },
@@ -254,6 +259,9 @@ class MasterOptionsService {
                 muscleGroups: normalizeOptionList(muscleGroups),
                 equipment: normalizeOptionList(equipment),
                 exerciseTypes: normalizeOptionList(exerciseTypes),
+                muscleGroupCounts: Array.isArray(data.muscleGroupCounts) ? data.muscleGroupCounts : [],
+                equipmentCounts: Array.isArray(data.equipmentCounts) ? data.equipmentCounts : [],
+                exerciseTypeCounts: Array.isArray(data.exerciseTypeCounts) ? data.exerciseTypeCounts : [],
                 difficultyLevels,
                 statuses
             };

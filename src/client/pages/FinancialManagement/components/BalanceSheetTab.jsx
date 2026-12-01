@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { DateInput } from '@/common';
 import {
     Building2, Scale, Layers, TrendingUp, Calendar,
     Printer, Download, RefreshCw, CheckCircle2, ChevronRight,
@@ -237,10 +238,8 @@ export const BalanceSheetTab = ({ gymId }) => {
 
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
                         <span className="text-[11px] text-slate-400">As of Date:</span>
-                        <input
-                            type="date"
+                        <DateInput
                             value={asOfDate}
                             onChange={(e) => setAsOfDate(e.target.value)}
                             className="bg-transparent border-none text-xs font-semibold focus:outline-none cursor-pointer"

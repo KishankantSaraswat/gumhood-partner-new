@@ -6,7 +6,7 @@ import {
     QrCode, FileSpreadsheet, User, Filter, Edit3, BarChart3, Settings
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
-import { DataTable, FilterPanel } from '@/common';
+import { DataTable, FilterPanel, DateInput } from '@/common';
 import { useClientAttendanceLogic } from './attendance.logic';
 import { ManualAttendanceModal } from './ManualAttendanceModal';
 import './attendance.css';
@@ -345,8 +345,7 @@ export const ClientAttendanceMasterPage = ({ gym, onNavigate }) => {
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                         Start date
                     </label>
-                    <input 
-                        type="date"
+                    <DateInput
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
                         className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-amber-500"
@@ -358,8 +357,7 @@ export const ClientAttendanceMasterPage = ({ gym, onNavigate }) => {
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                         End date
                     </label>
-                    <input 
-                        type="date"
+                    <DateInput
                         value={endDate}
                         onChange={(e) => setEndDate(e.target.value)}
                         className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-amber-500"

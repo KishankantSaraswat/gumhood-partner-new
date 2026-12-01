@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { notifyCompanySettingsUpdated } from '@/common';
 import { clientAuthService } from '../../services/auth.service';
 
 export const AUTH_TABS = [
@@ -136,6 +137,7 @@ export function useClientLoginLogic() {
                 const companyData = data.company || data.company_details;
                 localStorage.setItem('company', JSON.stringify(companyData));
                 localStorage.setItem('client_company', JSON.stringify(companyData));
+                notifyCompanySettingsUpdated(companyData);
             }
             if (data.group) {
                 localStorage.setItem('group', JSON.stringify(data.group));
@@ -290,6 +292,7 @@ export function useClientLoginLogic() {
                 const companyData = data.company || data.company_details;
                 localStorage.setItem('company', JSON.stringify(companyData));
                 localStorage.setItem('client_company', JSON.stringify(companyData));
+                notifyCompanySettingsUpdated(companyData);
             }
             if (data.group) {
                 localStorage.setItem('group', JSON.stringify(data.group));

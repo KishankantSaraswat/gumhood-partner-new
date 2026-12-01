@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { formatDateTimeDDMMYYYY, useCompanyPageSize } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 
@@ -236,7 +237,7 @@ export const useClientEnrollmentLogic = () => {
 
     // Pagination State
     const [currentPage, setCurrentPage] = useState(1);
-    const [rowsPerPage, setRowsPerPage] = useState(8);
+    const [rowsPerPage, setRowsPerPage] = useCompanyPageSize(8);
 
     // Fetch Pending Requests
     const fetchRequests = useCallback(async (isManual = false) => {
@@ -528,7 +529,7 @@ export const useClientEnrollmentLogic = () => {
             r.amount || 0,
             r.paymentMethod || 'cash',
             r.status,
-            new Date(r.createdAt).toLocaleString()
+            formatDateTimeDDMMYYYY(r.createdAt)
         ]);
 
         const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.map(val => `"${val}"`).join(','))].join('\n');

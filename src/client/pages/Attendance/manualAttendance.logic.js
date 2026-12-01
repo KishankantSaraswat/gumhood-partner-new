@@ -1,16 +1,10 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { formatDateDDMMYYYY } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 
 // Helper for formatted dates
-const getFormattedDate = (d = new Date()) => {
-    return d.toLocaleDateString('en-IN', {
-        weekday: 'short',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-    });
-};
+const getFormattedDate = (d = new Date()) => formatDateDDMMYYYY(d);
 
 const getIsoDate = (d = new Date()) => {
     const year = d.getFullYear();

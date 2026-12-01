@@ -8,7 +8,8 @@ import {
     DataTable,
     ConfirmDialog,
     SearchableSelect,
-    sanitizeText
+    sanitizeText,
+    formatDateDDMMYYYY
 } from '../../../common';
 import { SUBSCRIPTION_FILTERS, useSubscriptionsLogic } from './subscriptions.logic';
 
@@ -147,7 +148,7 @@ export const SubscriptionsPage = () => {
             render: (row) => (
                 <div className="text-xs">
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
-                        {row.expiryDate ? new Date(row.expiryDate).toLocaleDateString('en-IN') : 'No expiry set'}
+                        {row.expiryDate ? formatDateDDMMYYYY(row.expiryDate) : 'No expiry set'}
                     </div>
                     {row.inGracePeriod && (
                         <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
@@ -202,7 +203,7 @@ export const SubscriptionsPage = () => {
                         ₹{Number(row.lifetimePaid || 0).toLocaleString('en-IN')}
                     </div>
                     <div className="text-[10px] text-slate-400">
-                        {row.lastPaymentAt ? new Date(row.lastPaymentAt).toLocaleDateString('en-IN') : 'No payments'}
+                        {row.lastPaymentAt ? formatDateDDMMYYYY(row.lastPaymentAt) : 'No payments'}
                     </div>
                 </div>
             )
@@ -422,7 +423,7 @@ export const SubscriptionsPage = () => {
                                         <span className="text-theme-primary">₹{renewPreview.netPayable}</span>
                                     </div>
                                     <p className="text-[11px] text-slate-400">
-                                        Validity: {new Date(renewPreview.startDate).toLocaleDateString('en-IN')} → {new Date(renewPreview.endDate).toLocaleDateString('en-IN')}
+                                        Validity: {formatDateDDMMYYYY(renewPreview.startDate)} → {formatDateDDMMYYYY(renewPreview.endDate)}
                                     </p>
                                     {renewPreview.quotaWarnings?.length > 0 && (
                                         <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 flex items-start gap-1.5 text-[11px]">

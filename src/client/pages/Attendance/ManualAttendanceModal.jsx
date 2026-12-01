@@ -4,6 +4,7 @@ import {
     ShieldCheck, CheckCircle2, RotateCw, Edit3, 
     Info, Star, FileText, X
 } from 'lucide-react';
+import { DateInput } from '@/common';
 import { useManualAttendanceLogic } from './manualAttendance.logic';
 import './manualAttendance.css';
 
@@ -192,8 +193,7 @@ export const ManualAttendanceModal = ({ isOpen, onClose, gym, onNavigate, onAtte
                                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                                         Attendance date
                                     </label>
-                                    <input 
-                                        type="date"
+                                    <DateInput
                                         required
                                         value={attendanceDate}
                                         onChange={(e) => handleDateChange(e.target.value)}

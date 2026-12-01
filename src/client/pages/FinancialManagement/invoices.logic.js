@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useCompanyPageSize } from '@/common';
 import financialService from './financial.service';
 import { clientMemberService } from '../../services/clientMember.service';
 import api from '@/common/utils/api';
@@ -33,7 +34,7 @@ export const useInvoicesLogic = ({ gym } = {}) => {
     const [paymentModeFilter, setPaymentModeFilter] = useState('All Payment Modes');
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useCompanyPageSize(10);
 
     // Data states
     const [pageData, setPageData] = useState(null);

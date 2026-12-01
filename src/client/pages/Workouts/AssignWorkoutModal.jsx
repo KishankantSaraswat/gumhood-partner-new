@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { DateInput } from '@/common';
 import { 
     Search, User, Phone, Mail, Calendar, Clock, 
     ShieldCheck, CheckCircle2, RotateCw, Edit3, 
@@ -355,8 +356,7 @@ export const AssignWorkoutModal = ({
                                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                                         Start Date <span className="text-rose-500">*</span>
                                     </label>
-                                    <input 
-                                        type="date"
+                                    <DateInput
                                         required
                                         value={startDate}
                                         onChange={(e) => setStartDate(e.target.value)}
@@ -368,8 +368,7 @@ export const AssignWorkoutModal = ({
                                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                                         Target End Date
                                     </label>
-                                    <input 
-                                        type="date"
+                                    <DateInput
                                         value={endDate}
                                         onChange={(e) => setEndDate(e.target.value)}
                                         className="h-8 px-2.5 w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-orange-500"

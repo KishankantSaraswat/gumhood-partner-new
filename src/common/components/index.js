@@ -11,3 +11,4 @@ export { CustomAlert } from './CustomAlert';
 export { ToastContainer, ToastItem } from './Toast';
 export { SearchableSelect } from './SearchableSelect';
 export { OtpInput } from './OtpInput';
+export { DateInput } from './DateInput';

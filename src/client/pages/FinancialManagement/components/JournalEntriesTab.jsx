@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { formatDateDDMMYYYY, useCompanyPageSize } from '@/common';
 import {
     FileText, Plus, Search, Calendar, ChevronDown, ChevronLeft,
     ChevronRight, MoreVertical, Eye, RotateCcw, Download, Upload,
@@ -14,8 +15,8 @@ export const JournalEntriesTab = ({
 }) => {
     // Dynamic current month label instead of hardcoded Oct 2026
     const now = new Date();
-    const defaultRangeLabel = `${new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })} – ${new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}`;
-    const currentMonthLabel = now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    const defaultRangeLabel = `${formatDateDDMMYYYY(new Date(now.getFullYear(), now.getMonth(), 1))} – ${formatDateDDMMYYYY(new Date(now.getFullYear(), now.getMonth() + 1, 0))}`;
+    const currentMonthLabel = now.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 
     // Filters state
     const [dateRange] = useState(defaultRangeLabel);
@@ -25,7 +26,7 @@ export const JournalEntriesTab = ({
     const [accountOptions, setAccountOptions] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize] = useState(10);
+    const [pageSize] = useCompanyPageSize(10);
 
     // API Data state
     const [data, setData] = useState({
@@ -410,7 +411,9 @@ export const JournalEntriesTab = ({
 
                     {/* Pagination Bar */}
                     <div className="px-4 py-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500">
-                        <span>Showing 1–{Math.min(pageSize, entries.length)} of {totalEntries} journal entries</span>
+                        <span>
+                            Showing {entries.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–{entries.length === 0 ? 0 : Math.min((currentPage - 1) * pageSize + entries.length, totalEntries)} of {totalEntries} journal entries
+                        </span>
                         <div className="flex items-center gap-1.5">
                             <button
                                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}

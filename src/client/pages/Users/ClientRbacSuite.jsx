@@ -51,7 +51,7 @@ export const ClientRbacSuite = ({ initialTab = 'users', initialTargetId = null, 
     };
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-3 max-w-[1600px] mx-auto w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-3 w-full">
             {/* Top Sub-Navigation Tabs */}
             <div className="shrink-0 flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 pb-2.5">
                 <AnimatedTabs

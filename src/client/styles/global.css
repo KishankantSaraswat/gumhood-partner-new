@@ -41,3 +41,140 @@
   box-shadow: 0 12px 28px -6px rgba(249, 115, 22, 0.15);
 }
 
+/* ==========================================================================
+   Executive Dashboard Overview & KPI Cards (No Inline CSS)
+   ========================================================================== */
+
+.dash-kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  padding: 0.875rem;
+  border-width: 1px;
+  border-style: solid;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dash-kpi-card:hover {
+  transform: translateY(-2px);
+}
+
+/* 1. Theme Primary KPI Card (Active Members) */
+.dash-kpi-theme {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--app-primary) 14%, #ffffff) 0%, color-mix(in srgb, var(--app-primary) 5%, #ffffff) 45%, #ffffff 100%);
+  border-color: color-mix(in srgb, var(--app-primary) 30%, transparent);
+  box-shadow: 0 4px 20px -2px color-mix(in srgb, var(--app-primary) 15%, transparent);
+}
+.dark .dash-kpi-theme,
+[data-theme-mode="dark"] .dash-kpi-theme {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--app-primary) 18%, #121622) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%);
+  border-color: color-mix(in srgb, var(--app-primary) 35%, transparent);
+}
+.dash-kpi-icon-theme {
+  background: linear-gradient(135deg, var(--grad-primary-from, #f97316) 0%, var(--app-primary, #ea580c) 100%);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--app-primary) 38%, transparent);
+}
+
+/* 2. Blue KPI Card (Revenue) */
+.dash-kpi-blue {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.14) 0%, rgba(59, 130, 246, 0.05) 45%, #ffffff 100%);
+  border-color: rgba(59, 130, 246, 0.28);
+  box-shadow: 0 4px 20px -2px rgba(59, 130, 246, 0.15);
+}
+.dark .dash-kpi-blue,
+[data-theme-mode="dark"] .dash-kpi-blue {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+.dash-kpi-icon-blue {
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+/* 3. Amber KPI Card (Active Memberships) */
+.dash-kpi-amber {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.05) 45%, #ffffff 100%);
+  border-color: rgba(245, 158, 11, 0.28);
+  box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.15);
+}
+.dark .dash-kpi-amber,
+[data-theme-mode="dark"] .dash-kpi-amber {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.dash-kpi-icon-amber {
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+}
+
+/* 4. Purple KPI Card (Check-ins) */
+.dash-kpi-purple {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.14) 0%, rgba(168, 85, 247, 0.05) 45%, #ffffff 100%);
+  border-color: rgba(168, 85, 247, 0.28);
+  box-shadow: 0 4px 20px -2px rgba(168, 85, 247, 0.15);
+}
+.dark .dash-kpi-purple,
+[data-theme-mode="dark"] .dash-kpi-purple {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%);
+  border-color: rgba(168, 85, 247, 0.35);
+}
+.dash-kpi-icon-purple {
+  background: linear-gradient(135deg, #c084fc 0%, #9333ea 100%);
+  box-shadow: 0 4px 12px rgba(147, 51, 234, 0.35);
+}
+
+/* 5. Rose KPI Card (New Members) */
+.dash-kpi-rose {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.14) 0%, rgba(244, 63, 94, 0.05) 45%, #ffffff 100%);
+  border-color: rgba(244, 63, 94, 0.28);
+  box-shadow: 0 4px 20px -2px rgba(244, 63, 94, 0.15);
+}
+.dark .dash-kpi-rose,
+[data-theme-mode="dark"] .dash-kpi-rose {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.18) 0%, rgba(18, 22, 34, 0.95) 60%, rgba(18, 22, 34, 0.98) 100%);
+  border-color: rgba(244, 63, 94, 0.35);
+}
+.dash-kpi-icon-rose {
+  background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);
+}
+
+/* Active Filter Pill */
+.dash-filter-pill-active {
+  background: linear-gradient(135deg, var(--grad-primary-from, #f97316) 0%, var(--grad-primary-to, #ea580c) 100%);
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px -1px color-mix(in srgb, var(--app-primary) 40%, transparent);
+}
+
+/* Legend swatch for Unique Members */
+.dash-legend-unique {
+  background-color: color-mix(in srgb, var(--app-primary) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--app-primary) 55%, transparent);
+}
+
+/* SVG Chart helpers */
+.dash-svg-area {
+  stop-color: var(--app-primary, #f97316);
+}
+.dash-svg-line {
+  stroke: var(--app-primary, #f97316);
+}
+.dash-svg-point {
+  fill: #ffffff;
+  stroke: var(--app-primary, #f97316);
+}
+.dash-svg-point-halo {
+  fill: color-mix(in srgb, var(--app-primary) 24%, transparent);
+}
+.dash-svg-bar {
+  opacity: 0.85;
+  transition: opacity 0.2s ease, stroke 0.2s ease;
+}
+.dash-svg-bar:hover,
+.dash-svg-bar-active {
+  opacity: 1;
+  stroke: var(--app-primary, #f97316);
+  stroke-width: 1.5px;
+}
+
+

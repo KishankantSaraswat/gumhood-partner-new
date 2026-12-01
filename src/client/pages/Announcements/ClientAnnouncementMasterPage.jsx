@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { formatDateTimeDDMMYYYY } from '@/common';
 import {
     Megaphone, ShieldCheck, RefreshCw, Download, Trash2,
     Eye, X, Building2, Flame, Clock
@@ -35,16 +36,7 @@ const formatTimeAgo = (dateStr) => {
     return `${Math.floor(diffHours / 24)}d ago`;
 };
 
-const formatDateTime = (dateStr) => {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
-};
+const formatDateTime = (dateStr) => formatDateTimeDDMMYYYY(dateStr);
 
 export const ClientAnnouncementMasterPage = ({ gym }) => {
     const {

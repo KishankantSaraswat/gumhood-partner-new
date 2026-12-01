@@ -10,7 +10,7 @@ import {
     ArrowRight
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
-import { DataTable, SearchableSelect } from '@/common';
+import { DataTable, SearchableSelect, formatDateDDMMYYYY, formatDateTimeDDMMYYYY } from '@/common';
 import SectionTransition from '@/client/pages/Profile/components/SectionTransition';
 import { useClientRevenueLogic } from './revenue.logic';
 
@@ -212,7 +212,7 @@ export const ClientRevenueMasterPage = ({ gym }) => {
             render: (row) => (
                 <div className="flex flex-col">
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
-                        {new Date(row.purchaseDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {formatDateDDMMYYYY(row.purchaseDate)}
                     </span>
                     <span className="text-[10px] text-slate-400 font-medium">
                         {new Date(row.purchaseDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1075,7 +1075,7 @@ export const ClientRevenueMasterPage = ({ gym }) => {
                             <div className="flex justify-between">
                                 <span className="text-slate-400">Date:</span>
                                 <span className="font-bold text-slate-900 dark:text-white">
-                                    {new Date(selectedTransaction.purchaseDate).toLocaleString()}
+                                    {formatDateTimeDDMMYYYY(selectedTransaction.purchaseDate)}
                                 </span>
                             </div>
                             <div className="flex justify-between">

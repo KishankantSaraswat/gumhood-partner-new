@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDateTimeDDMMYYYY } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 
@@ -167,7 +168,7 @@ const AnnouncementsSection = ({ gym }) => {
                                             {item.gymId?.name?.[0] || 'G'}
                                         </div>
                                         <p className="text-xs text-slate-400 font-semibold">
-                                            Posted • {new Date(item.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                            Posted • {formatDateTimeDDMMYYYY(item.createdAt)}
                                         </p>
                                     </div>
                                 </div>

@@ -1,14 +1,37 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
     Dumbbell, CheckCircle2, Layers, Cpu, Search, Plus, RotateCw, 
     X, Edit3, MoreVertical, ShieldCheck, Film, ExternalLink, ArrowRight,
     TrendingUp, Activity, Filter, Eye, ChevronRight, Check, RefreshCw,
-    Play, Sparkles, HeartPulse, Shield, Zap, Flame, Award, FileText
+    Play, Pause, Sparkles, HeartPulse, Shield, Zap, Flame, Award, FileText
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
-import { DataTable, FilterPanel, PageTabs, FormFooter, ActionButtons, ConfirmDialog } from '@/common';
+import { DataTable, FilterPanel, PageTabs, FormFooter, ActionButtons, ConfirmDialog, formatDateDDMMYYYY } from '@/common';
 import { useExerciseLibraryLogic } from './exerciseLibrary.logic';
+import { MuscleAnatomyDiagram } from './components/MuscleAnatomyDiagram';
 import './exerciseLibrary.css';
+
+const ExerciseThumb = ({ src, alt }) => {
+    const [failed, setFailed] = useState(false);
+
+    if (!src || failed) {
+        return (
+            <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-500 flex items-center justify-center shrink-0 shadow-2xs text-base">
+                🏋️
+            </div>
+        );
+    }
+
+    return (
+        <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            className="w-10 h-10 rounded-xl object-cover border border-slate-200/80 dark:border-white/10 shrink-0 shadow-2xs bg-white dark:bg-slate-900"
+        />
+    );
+};
 
 /**
  * Enterprise Exercise Library Master Module
@@ -42,6 +65,7 @@ export const ExerciseLibraryPage = ({ gym }) => {
         setSelectedStatus,
         handleApplyFilters,
         handleResetFilters,
+        handleQuickMuscleSelect,
 
         // PageTabs Navigation ('list' | 'add' | 'edit')
         pageTab,
@@ -63,6 +87,10 @@ export const ExerciseLibraryPage = ({ gym }) => {
         selectedExerciseId,
         exerciseDetails,
         drawerLoading,
+        demoFrameIndex,
+        setDemoFrameIndex,
+        isDemoPlaying,
+        toggleDemoPlaying,
         fetchExerciseDetails,
         closeDrawer,
         handleToggleStatus,
@@ -94,11 +122,35 @@ export const ExerciseLibraryPage = ({ gym }) => {
                 </span>
             );
         }
-        if (g.includes('back')) {
+        if (g.includes('back') || g.includes('lat') || g.includes('trap')) {
             return (
                 <span className="muscle-pill muscle-pill-back">
                     <span className="text-xs">🛡️</span>
                     <span>Back</span>
+                </span>
+            );
+        }
+        if (g.includes('glute')) {
+            return (
+                <span className="muscle-pill muscle-pill-glutes">
+                    <span className="text-xs">🍑</span>
+                    <span>Glutes</span>
+                </span>
+            );
+        }
+        if (g.includes('tricep')) {
+            return (
+                <span className="muscle-pill muscle-pill-triceps">
+                    <span className="text-xs">🔱</span>
+                    <span>Triceps</span>
+                </span>
+            );
+        }
+        if (g.includes('forearm')) {
+            return (
+                <span className="muscle-pill muscle-pill-forearms">
+                    <span className="text-xs">✊</span>
+                    <span>Forearms</span>
                 </span>
             );
         }
@@ -110,7 +162,7 @@ export const ExerciseLibraryPage = ({ gym }) => {
                 </span>
             );
         }
-        if (g.includes('shoulder')) {
+        if (g.includes('shoulder') || g.includes('neck')) {
             return (
                 <span className="muscle-pill muscle-pill-shoulders">
                     <span className="text-xs">🥋</span>
@@ -118,11 +170,11 @@ export const ExerciseLibraryPage = ({ gym }) => {
                 </span>
             );
         }
-        if (g.includes('quad') || g.includes('leg') || g.includes('hamstring')) {
+        if (g.includes('quad') || g.includes('leg') || g.includes('hamstring') || g.includes('calv') || g.includes('adduct') || g.includes('abduct')) {
             return (
                 <span className="muscle-pill muscle-pill-legs">
                     <span className="text-xs">🦵</span>
-                    <span>{group || 'Quadriceps'}</span>
+                    <span>{group || 'Legs'}</span>
                 </span>
             );
         }
@@ -130,7 +182,15 @@ export const ExerciseLibraryPage = ({ gym }) => {
             return (
                 <span className="muscle-pill muscle-pill-core">
                     <span className="text-xs">⚡</span>
-                    <span>Core</span>
+                    <span>{group || 'Abs & Core'}</span>
+                </span>
+            );
+        }
+        if (g.includes('cardio')) {
+            return (
+                <span className="muscle-pill muscle-pill-cardio">
+                    <Flame className="w-3 h-3" />
+                    <span>Cardio</span>
                 </span>
             );
         }
@@ -147,36 +207,22 @@ export const ExerciseLibraryPage = ({ gym }) => {
         const e = (equip || '').toLowerCase();
         let icon = <Dumbbell className="w-3.5 h-3.5 text-slate-500" />;
         
-        if (e.includes('barbell')) {
-            icon = (
-                <span className="text-slate-600 dark:text-slate-300 font-bold text-xs tracking-tighter">
-                    🏋️
-                </span>
-            );
-        } else if (e.includes('cable')) {
-            icon = (
-                <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">
-                    🏛️
-                </span>
-            );
+        if (e.includes('barbell') || e.includes('ez-bar')) {
+            icon = <span className="text-slate-600 dark:text-slate-300 font-bold text-xs tracking-tighter">🏋️</span>;
+        } else if (e.includes('cable') || e.includes('machine')) {
+            icon = <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">🏛️</span>;
         } else if (e.includes('bodyweight') || e.includes('none')) {
-            icon = (
-                <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">
-                    🧘
-                </span>
-            );
-        } else if (e.includes('dumbbell')) {
-            icon = (
-                <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">
-                    🦾
-                </span>
-            );
+            icon = <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">🧘</span>;
+        } else if (e.includes('dumbbell') || e.includes('kettlebell')) {
+            icon = <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">🦾</span>;
+        } else if (e.includes('band')) {
+            icon = <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">🎗️</span>;
         }
 
         return (
             <div className="equipment-badge">
                 {icon}
-                <span>{equip || 'None'}</span>
+                <span>{equip || 'Bodyweight'}</span>
             </div>
         );
     };
@@ -189,6 +235,22 @@ export const ExerciseLibraryPage = ({ gym }) => {
                 <span className="type-pill type-pill-core">
                     <Zap className="w-3 h-3" />
                     <span>Core</span>
+                </span>
+            );
+        }
+        if (t.includes('stretch') || t.includes('mobility')) {
+            return (
+                <span className="type-pill type-pill-mobility">
+                    <Sparkles className="w-3 h-3" />
+                    <span>{type}</span>
+                </span>
+            );
+        }
+        if (t.includes('cardio') || t.includes('warm') || t.includes('plyo')) {
+            return (
+                <span className="type-pill type-pill-cardio">
+                    <Flame className="w-3 h-3" />
+                    <span>{type}</span>
                 </span>
             );
         }
@@ -222,10 +284,12 @@ export const ExerciseLibraryPage = ({ gym }) => {
                         onEdit={() => handleEditClick(row)}
                         onDelete={() => handleDeleteExercise(row)}
                         onView={() => fetchExerciseDetails(row.id)}
+                        canEdit={!row.isGlobal}
+                        canDelete={!row.isGlobal}
                         canView={true}
                         editTooltip="Edit exercise"
                         deleteTooltip="Delete exercise"
-                        viewTooltip="View exercise details"
+                        viewTooltip="View exercise demo & instructions"
                     />
                 </div>
             )
@@ -235,26 +299,30 @@ export const ExerciseLibraryPage = ({ gym }) => {
             title: 'Exercise',
             sortable: true,
             render: (row) => (
-                <div className="flex items-center gap-3 min-w-0 py-1">
-                    {row.imageUrl ? (
-                        <img 
-                            src={row.imageUrl} 
-                            alt={row.exerciseName} 
-                            className="w-10 h-10 rounded-xl object-cover border border-slate-200/80 dark:border-white/10 shrink-0 shadow-2xs" 
-                        />
-                    ) : (
-                        <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-500 flex items-center justify-center shrink-0 shadow-2xs text-base">
-                            🏋️
-                        </div>
-                    )}
+                <div className="flex items-center gap-3 min-w-0 py-0.5">
+                    <ExerciseThumb src={row.imageUrl} alt={row.exerciseName} />
                     <div className="min-w-0">
-                        <button
-                            type="button"
-                            onClick={() => handleEditClick(row)}
-                            className="font-bold text-xs text-slate-900 dark:text-white truncate block hover:underline text-left cursor-pointer"
-                        >
-                            {row.exerciseName}
-                        </button>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (row.isGlobal) {
+                                        fetchExerciseDetails(row.id);
+                                    } else {
+                                        handleEditClick(row);
+                                    }
+                                }}
+                                className="font-bold text-xs text-slate-900 dark:text-white truncate block hover:underline text-left cursor-pointer"
+                            >
+                                {row.exerciseName}
+                            </button>
+                            {row.isGlobal && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[9px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                                    Library
+                                </span>
+                            )}
+                        </div>
                         {row.exerciseCode && (
                             <span className="text-[10px] text-slate-400 font-mono tracking-wider block">
                                 {row.exerciseCode}
@@ -304,9 +372,13 @@ export const ExerciseLibraryPage = ({ gym }) => {
             render: (row) => (
                 <button
                     type="button"
-                    onClick={(e) => handleToggleStatus(row, e)}
-                    className={`exercise-status-pill ${row.isActive ? 'active' : 'inactive'}`}
-                    title="Click to toggle status"
+                    disabled={Boolean(row.isGlobal)}
+                    onClick={(e) => {
+                        if (row.isGlobal) return;
+                        handleToggleStatus(row, e);
+                    }}
+                    className={`exercise-status-pill ${row.isActive ? 'active' : 'inactive'} ${row.isGlobal ? 'opacity-85 cursor-default' : ''}`}
+                    title={row.isGlobal ? 'Global library exercise' : 'Click to toggle status'}
                 >
                     <span className={`w-1.5 h-1.5 rounded-full ${row.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`}></span>
                     <span>{row.isActive ? 'Active' : 'Inactive'}</span>
@@ -318,15 +390,31 @@ export const ExerciseLibraryPage = ({ gym }) => {
     // Pagination config
     const paginationConfig = useMemo(() => ({
         currentPage: page,
-        totalPages: pagination.totalPages || 1,
-        totalItems: pagination.total || 0,
-        itemsPerPage: limit,
+        totalPages: Math.max(1, pagination.totalPages || 1),
+        totalRecords: pagination.total || 0,
+        rowsPerPage: limit,
+        rowsPerPageOptions: [10, 25, 50, 100],
         onPageChange: (newPage) => setPage(newPage),
-        onItemsPerPageChange: (newLimit) => {
-            setLimit(newLimit);
+        onRowsPerPageChange: (newLimit) => {
+            setLimit(Number(newLimit));
             setPage(1);
         }
     }), [page, limit, pagination, setPage, setLimit]);
+
+    const isDrawerVideoImage = Boolean(
+        exerciseDetails?.videoUrl &&
+        /\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(exerciseDetails.videoUrl)
+    );
+    const hasDrawerMotionFrames = Boolean(exerciseDetails?.imageUrl && isDrawerVideoImage);
+    const activeDrawerImageUrl = hasDrawerMotionFrames && demoFrameIndex === 1
+        ? exerciseDetails.videoUrl
+        : (exerciseDetails?.imageUrl || (isDrawerVideoImage ? exerciseDetails.videoUrl : null));
+    const drawerInstructionSteps = exerciseDetails?.instructions
+        ? String(exerciseDetails.instructions)
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
 
     return (
         <div className="exercise-library-container select-none">
@@ -334,7 +422,7 @@ export const ExerciseLibraryPage = ({ gym }) => {
             {/* ============================================================== */}
             {/* TOP BAR WITH PageTabs                                          */}
             {/* ============================================================== */}
-            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 pb-1 border-b border-slate-200 dark:border-white/10">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200 dark:border-white/10">
                 <PageTabs
                     activeTab={pageTab}
                     onTabChange={(tabId) => {
@@ -363,7 +451,7 @@ export const ExerciseLibraryPage = ({ gym }) => {
                         disabled={loading}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl hover:bg-slate-50 dark:hover:bg-white/10 transition-colors cursor-pointer shadow-xs"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} style={loading ? { color: 'var(--app-primary)' } : {}} />
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin theme-text' : ''}`} />
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
                 )}
@@ -373,12 +461,9 @@ export const ExerciseLibraryPage = ({ gym }) => {
             {/* TAB 1: LIST VIEW (MATCHES UPLOADED REFERENCE DESIGN)          */}
             {/* ============================================================== */}
             {pageTab === 'list' && (
-                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-3.5 pt-1 pr-0.5">
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-2 pr-0.5">
 
-                    {/* 1. 4 ILLUSTRATED KPI CARDS (Orange, Emerald, Purple, Blue) */}
-                   
-
-                    {/* 2. FILTER PANEL */}
+                    {/* FILTER PANEL */}
                     <FilterPanel
                         title="Filters"
                         icon={<Filter className="w-3.5 h-3.5 text-orange-500" />}
@@ -387,6 +472,7 @@ export const ExerciseLibraryPage = ({ gym }) => {
                         applyText="Apply"
                         resetText="Reset"
                         gridColsClassName="grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
+                        compact={true}
                         defaultExpanded={true}
                     >
                         {/* Exercise Name Search */}
@@ -500,8 +586,8 @@ export const ExerciseLibraryPage = ({ gym }) => {
                         </div>
                     </FilterPanel>
 
-                    {/* 3. MAIN TABLE & DRAWER WRAPPER */}
-                    <div className="flex gap-3.5 items-start relative min-h-[460px]">
+                    {/* MAIN TABLE & DRAWER WRAPPER */}
+                    <div className="flex gap-2.5 items-start relative min-h-0">
                         
                         {/* DATA TABLE */}
                         <div className={`transition-all duration-300 flex-1 min-w-0 ${isDrawerOpen ? 'w-full lg:w-[calc(100%-380px)]' : 'w-full'}`}>
@@ -549,34 +635,122 @@ export const ExerciseLibraryPage = ({ gym }) => {
                                     ) : exerciseDetails ? (
                                         <div className="space-y-3.5">
                                             
-                                            {/* Preview Image with Status Pill */}
-                                            <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 aspect-video bg-slate-900 flex items-center justify-center group shadow-xs">
-                                                {exerciseDetails.imageUrl ? (
-                                                    <img 
-                                                        src={exerciseDetails.imageUrl} 
-                                                        alt={exerciseDetails.exerciseName}
-                                                        className="w-full h-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <div className="flex flex-col items-center gap-2 text-slate-500">
-                                                        <Dumbbell className="w-8 h-8 text-slate-600" />
-                                                        <span className="text-[11px] font-medium text-slate-400">No banner preview</span>
+                                            {/* Animated Start <-> Finish Motion Frame Player */}
+                                            <div className="space-y-2">
+                                                <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 aspect-video bg-white flex items-center justify-center group shadow-xs">
+                                                    {activeDrawerImageUrl ? (
+                                                        <img
+                                                            src={activeDrawerImageUrl}
+                                                            alt={exerciseDetails.exerciseName}
+                                                            className="w-full h-full object-contain bg-white"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex flex-col items-center gap-2 text-slate-500">
+                                                            <Dumbbell className="w-8 h-8 text-slate-600" />
+                                                            <span className="text-[11px] font-medium text-slate-400">No demonstration image</span>
+                                                        </div>
+                                                    )}
+
+                                                    {hasDrawerMotionFrames ? (
+                                                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-xs">
+                                                                {demoFrameIndex === 0 ? 'Start Position' : 'Finish / Peak'}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={toggleDemoPlaying}
+                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-md cursor-pointer transition-colors"
+                                                                title={isDemoPlaying ? 'Pause motion preview' : 'Play motion preview'}
+                                                            >
+                                                                {isDemoPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                                                                <span>{isDemoPlaying ? 'GIF Loop' : 'Paused'}</span>
+                                                            </button>
+                                                        </div>
+                                                    ) : activeDrawerImageUrl && /\.gif(\?.*)?$/i.test(activeDrawerImageUrl) ? (
+                                                        <div className="absolute top-2.5 left-2.5">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/95 text-white shadow-md">
+                                                                <Play className="w-2.5 h-2.5" />
+                                                                <span>Animated GIF</span>
+                                                            </span>
+                                                        </div>
+                                                    ) : null}
+
+                                                    {/* Top Status Pill on Image */}
+                                                    <div className="absolute top-2.5 right-2.5">
+                                                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-md ${exerciseDetails.isActive ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white'}`}>
+                                                            {exerciseDetails.isActive ? 'Active' : 'Inactive'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Selectable Step 1 & Step 2 Frames */}
+                                                {hasDrawerMotionFrames && (
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setDemoFrameIndex(0)}
+                                                            className={`flex items-center gap-2 p-1.5 rounded-lg border text-left transition-all cursor-pointer ${
+                                                                demoFrameIndex === 0
+                                                                    ? 'border-orange-500 bg-orange-50/70 dark:bg-orange-500/10'
+                                                                    : 'border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
+                                                            }`}
+                                                        >
+                                                            <img
+                                                                src={exerciseDetails.imageUrl}
+                                                                alt="Start frame"
+                                                                className="w-10 h-8 rounded object-cover shrink-0 bg-white"
+                                                            />
+                                                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                                                                1. Start Frame
+                                                            </span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setDemoFrameIndex(1)}
+                                                            className={`flex items-center gap-2 p-1.5 rounded-lg border text-left transition-all cursor-pointer ${
+                                                                demoFrameIndex === 1
+                                                                    ? 'border-orange-500 bg-orange-50/70 dark:bg-orange-500/10'
+                                                                    : 'border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
+                                                            }`}
+                                                        >
+                                                            <img
+                                                                src={exerciseDetails.videoUrl}
+                                                                alt="Finish frame"
+                                                                className="w-10 h-8 rounded object-cover shrink-0 bg-white"
+                                                            />
+                                                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                                                                2. Peak Frame
+                                                            </span>
+                                                        </button>
                                                     </div>
                                                 )}
 
-                                                {/* Top Status Pill on Image */}
-                                                <div className="absolute top-2.5 right-2.5">
-                                                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-md ${exerciseDetails.isActive ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white'}`}>
-                                                        {exerciseDetails.isActive ? 'Active' : 'Inactive'}
-                                                    </span>
-                                                </div>
+                                                {exerciseDetails.videoUrl && !isDrawerVideoImage && (
+                                                    <a
+                                                        href={exerciseDetails.videoUrl}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs font-bold theme-text hover:underline"
+                                                    >
+                                                        <Film className="w-3.5 h-3.5" />
+                                                        <span>Watch Demo Video</span>
+                                                        <ExternalLink className="w-3 h-3" />
+                                                    </a>
+                                                )}
                                             </div>
 
                                             {/* Name & Code */}
                                             <div>
-                                                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                                                    {exerciseDetails.exerciseName}
-                                                </h3>
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                                                        {exerciseDetails.exerciseName}
+                                                    </h3>
+                                                    {exerciseDetails.isGlobal && (
+                                                        <span className="theme-badge px-2 py-0.5 rounded-full text-[10px] font-bold">
+                                                            Global Library
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 {exerciseDetails.exerciseCode && (
                                                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-400 inline-block mt-1 font-semibold">
                                                         {exerciseDetails.exerciseCode}
@@ -586,6 +760,18 @@ export const ExerciseLibraryPage = ({ gym }) => {
                                                     {exerciseDetails.description || 'No detailed description provided.'}
                                                 </p>
                                             </div>
+
+                                            {/* Interactive Muscle Anatomy Diagram */}
+                                            <MuscleAnatomyDiagram
+                                                exercise={exerciseDetails}
+                                                isDark={isDark}
+                                                activeMuscleFilter={selectedMuscleGroup}
+                                                onFilterMuscleGroup={(muscleGroup) => {
+                                                    if (muscleGroup && selectedMuscleGroup !== muscleGroup) {
+                                                        handleQuickMuscleSelect(muscleGroup);
+                                                    }
+                                                }}
+                                            />
 
                                             {/* Key Specifications Grid */}
                                             <div className="space-y-2.5 py-3 border-y border-slate-200 dark:border-white/10 text-xs">
@@ -642,28 +828,34 @@ export const ExerciseLibraryPage = ({ gym }) => {
                                             </div>
 
                                             {/* Execution Notes */}
-                                            {exerciseDetails.instructions && (
-                                                <div className="p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl text-xs space-y-1">
+                                            {drawerInstructionSteps.length > 0 && (
+                                                <div className="p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl text-xs space-y-1.5">
                                                     <span className="font-bold text-amber-700 dark:text-amber-400 block">
-                                                        Execution Notes
+                                                        Execution Instructions
                                                     </span>
-                                                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                                                        {exerciseDetails.instructions}
-                                                    </p>
+                                                    <div className="space-y-1.5">
+                                                        {drawerInstructionSteps.map((line, i) => (
+                                                            <p key={i} className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                                                                {line}
+                                                            </p>
+                                                        ))}
+                                                    </div>
                                                 </div>
                                             )}
 
                                             {/* Bottom Drawer Action */}
-                                            <div className="pt-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleEditClick(exerciseDetails)}
-                                                    className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
-                                                >
-                                                    <Edit3 className="w-3.5 h-3.5" />
-                                                    <span>Edit Exercise</span>
-                                                </button>
-                                            </div>
+                                            {!exerciseDetails.isGlobal && (
+                                                <div className="pt-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleEditClick(exerciseDetails)}
+                                                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                                                    >
+                                                        <Edit3 className="w-3.5 h-3.5" />
+                                                        <span>Edit Exercise</span>
+                                                    </button>
+                                                </div>
+                                            )}
 
                                         </div>
                                     ) : null}
@@ -929,8 +1121,8 @@ export const ExerciseLibraryPage = ({ gym }) => {
                         isEdit={Boolean(editingExercise)}
                         saveLabel="Save Exercise"
                         updateLabel="Update Exercise"
-                        createdInfo={editingExercise?.createdAt ? { at: new Date(editingExercise.createdAt).toLocaleDateString() } : undefined}
-                        updatedInfo={editingExercise?.updatedAt ? { at: new Date(editingExercise.updatedAt).toLocaleDateString() } : undefined}
+                        createdInfo={editingExercise?.createdAt ? { at: formatDateDDMMYYYY(editingExercise.createdAt) } : undefined}
+                        updatedInfo={editingExercise?.updatedAt ? { at: formatDateDDMMYYYY(editingExercise.updatedAt) } : undefined}
                     />
                 </form>
             )}

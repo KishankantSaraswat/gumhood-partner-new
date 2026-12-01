@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDateDDMMYYYY } from '@/common';
 import {
     Wallet, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownLeft,
     DollarSign, Building2, CreditCard, Calendar, ChevronDown, 
@@ -690,7 +691,7 @@ export const FinancialOverviewPage = ({ gym, onNavigate }) => {
                                         const isCollection = txn.type === 'Collection';
                                         const isExpense = txn.type === 'Expense';
                                         const d = txn.date_time || txn.createdAt ? new Date(txn.date_time || txn.createdAt) : null;
-                                        const dateStr = d ? d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '-';
+                                        const dateStr = d ? formatDateDDMMYYYY(d, '-') : '-';
                                         const timeStr = d ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '';
 
                                         return (
@@ -782,7 +783,7 @@ export const FinancialOverviewPage = ({ gym, onNavigate }) => {
                                                 </td>
                                                 <td className="py-2.5 text-slate-600 dark:text-slate-400 font-medium">{item.plan_name || '-'}</td>
                                                 <td className="py-2.5 text-slate-500 font-medium">
-                                                    {item.renewal_date ? new Date(item.renewal_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '-'}
+                                                    {item.renewal_date ? formatDateDDMMYYYY(item.renewal_date, '-') : '-'}
                                                 </td>
                                                 <td className="py-2.5 text-right font-black text-slate-900 dark:text-white">
                                                     {formatCurrency(item.amount)}

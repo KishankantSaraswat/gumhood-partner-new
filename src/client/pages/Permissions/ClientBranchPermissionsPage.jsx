@@ -67,7 +67,7 @@ export const ClientBranchPermissionsPage = ({ initialUserId = null, initialBranc
     const isOwnerSelected = Boolean(selectedUserInfo?.isCompanyOwner);
 
     return (
-        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5 max-w-[1600px] mx-auto w-full">
+        <div className="h-full flex-1 flex flex-col min-h-0 overflow-hidden space-y-2.5 w-full">
             {/* Top Controls Card */}
             <div className="shrink-0 bg-white dark:bg-[#121622] px-4 py-3 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-3">

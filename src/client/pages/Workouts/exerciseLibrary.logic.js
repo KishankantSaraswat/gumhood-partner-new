@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useCompanyPageSize } from '@/common';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
 import { masterOptionsService } from '@/services/masterOptions';
@@ -66,7 +67,7 @@ export const useExerciseLibraryLogic = ({ gym } = {}) => {
     const [loading, setLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
+    const [limit, setLimit] = useCompanyPageSize(10);
     const [pagination, setPagination] = useState({
         total: 0,
         activeCount: 0,
@@ -79,6 +80,8 @@ export const useExerciseLibraryLogic = ({ gym } = {}) => {
     const [exerciseDetails, setExerciseDetails] = useState(null);
     const [drawerLoading, setDrawerLoading] = useState(false);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+    const [demoFrameIndex, setDemoFrameIndex] = useState(0);
+    const [isDemoPlaying, setIsDemoPlaying] = useState(true);
 
     // 6. Form State (Add / Edit)
     const [editingExercise, setEditingExercise] = useState(null);
@@ -156,11 +159,16 @@ export const useExerciseLibraryLogic = ({ gym } = {}) => {
 
             if (res && Array.isArray(res.exercises)) {
                 setExercises(res.exercises);
+                const resolvedTotal = Number(res.total ?? res.exercises.length) || 0;
+                const resolvedTotalPages = Math.max(
+                    1,
+                    Number(res.totalPages) || Math.ceil(resolvedTotal / (limit || 10)) || 1
+                );
                 setPagination({
-                    total: res.total ?? res.exercises.length,
+                    total: resolvedTotal,
                     activeCount: res.activeCount ?? res.exercises.filter(e => e.isActive).length,
                     inactiveCount: res.inactiveCount ?? res.exercises.filter(e => !e.isActive).length,
-                    totalPages: res.totalPages ?? (Math.ceil((res.total ?? res.exercises.length) / limit) || 1)
+                    totalPages: resolvedTotalPages
                 });
             } else {
                 setExercises([]);
@@ -217,9 +225,47 @@ export const useExerciseLibraryLogic = ({ gym } = {}) => {
         setPage(1);
     };
 
+    const handleQuickMuscleSelect = (muscleGroup) => {
+        setSelectedMuscleGroup(muscleGroup);
+        setAppliedFilters((prev) => ({
+            ...prev,
+            muscleGroup
+        }));
+        setPage(1);
+    };
+
+    const handleQuickEquipmentSelect = (equipment) => {
+        setSelectedEquipment(equipment);
+        setAppliedFilters((prev) => ({
+            ...prev,
+            equipment
+        }));
+        setPage(1);
+    };
+
+    const toggleDemoPlaying = () => setIsDemoPlaying((prev) => !prev);
+
+    useEffect(() => {
+        const hasTwoFrames = Boolean(
+            isDrawerOpen &&
+            exerciseDetails?.imageUrl &&
+            exerciseDetails?.videoUrl &&
+            /\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(exerciseDetails.videoUrl)
+        );
+        if (!hasTwoFrames || !isDemoPlaying) {
+            return undefined;
+        }
+        const timer = setInterval(() => {
+            setDemoFrameIndex((prev) => (prev === 0 ? 1 : 0));
+        }, 900);
+        return () => clearInterval(timer);
+    }, [isDrawerOpen, exerciseDetails?.imageUrl, exerciseDetails?.videoUrl, isDemoPlaying]);
+
     // 4. Fetch Exercise Details (Right Drawer) from API
     const fetchExerciseDetails = async (exerciseId) => {
         setSelectedExerciseId(exerciseId);
+        setDemoFrameIndex(0);
+        setIsDemoPlaying(true);
         setIsDrawerOpen(true);
         setDrawerLoading(true);
 
@@ -371,7 +417,11 @@ export const useExerciseLibraryLogic = ({ gym } = {}) => {
                 showAlert?.(`Exercise "${deleteModal.exerciseName}" deleted successfully.`, 'success');
                 if (selectedExerciseId === deleteModal.exerciseId) closeDrawer();
                 setDeleteModal({ isOpen: false, exerciseId: null, exerciseName: '' });
-                fetchExercises(true);
+                if (exercises.length <= 1 && page > 1) {
+                    setPage((prev) => Math.max(1, prev - 1));
+                } else {
+                    fetchExercises(true);
+                }
                 fetchKpiStats();
             } else {
                 showAlert?.(res?.message || 'Failed to delete exercise', 'error');
@@ -404,6 +454,8 @@ export const useExerciseLibraryLogic = ({ gym } = {}) => {
         setSelectedStatus,
         handleApplyFilters,
         handleResetFilters,
+        handleQuickMuscleSelect,
+        handleQuickEquipmentSelect,
 
         // PageTabs
         pageTab,
@@ -425,6 +477,10 @@ export const useExerciseLibraryLogic = ({ gym } = {}) => {
         selectedExerciseId,
         exerciseDetails,
         drawerLoading,
+        demoFrameIndex,
+        setDemoFrameIndex,
+        isDemoPlaying,
+        toggleDemoPlaying,
         fetchExerciseDetails,
         closeDrawer,
         handleToggleStatus,

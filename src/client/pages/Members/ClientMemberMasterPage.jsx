@@ -6,7 +6,7 @@ import {
     XCircle, LayoutGrid, Table as TableIcon, X, Dumbbell,
     Sparkles, ChevronRight, Activity, Zap
 } from 'lucide-react';
-import { DataTable } from '@/common';
+import { DataTable, formatDateDDMMYYYY } from '@/common';
 import { useClientMemberLogic } from './member.logic';
 
 export const ClientMemberMasterPage = ({ gym, initialType = 'active' }) => {
@@ -96,7 +96,7 @@ export const ClientMemberMasterPage = ({ gym, initialType = 'active' }) => {
             render: (row) => (
                 <div className="flex flex-col">
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        {new Date(row.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {formatDateDDMMYYYY(row.expiryDate)}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">
                         Valid Till EOD
@@ -461,7 +461,7 @@ export const ClientMemberMasterPage = ({ gym, initialType = 'active' }) => {
                                     <div className="flex items-center justify-between">
                                         <span className="text-slate-400 font-medium">Expires on:</span>
                                         <span className="font-bold text-slate-800 dark:text-slate-200">
-                                            {new Date(member.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                            {formatDateDDMMYYYY(member.expiryDate)}
                                         </span>
                                     </div>
                                     {member.amountDeducted > 0 && (
@@ -621,7 +621,7 @@ export const ClientMemberMasterPage = ({ gym, initialType = 'active' }) => {
                                             Remaining: <strong>{selectedMember.remainingDays} Days</strong>
                                         </div>
                                         <div>
-                                            Expiry: <strong>{new Date(selectedMember.expiryDate).toLocaleDateString()}</strong>
+                                            Expiry: <strong>{formatDateDDMMYYYY(selectedMember.expiryDate)}</strong>
                                         </div>
                                         <div>
                                             Active Access: <strong>Full Gym Access</strong>

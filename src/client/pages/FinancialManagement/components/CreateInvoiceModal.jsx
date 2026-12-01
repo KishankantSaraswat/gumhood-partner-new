@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { DateInput } from '@/common';
 import { 
     X, Plus, Trash2, Calendar, FileText, User, Tag, 
     Percent, DollarSign, Check, Eye, Download, Printer,
@@ -438,8 +439,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, gym, invoiceToE
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-bold text-slate-500 mb-1">Invoice Date <span className="text-rose-500">*</span></label>
-                                    <input
-                                        type="date"
+                                    <DateInput
                                         value={invoiceDate}
                                         onChange={(e) => setInvoiceDate(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#121622] border border-slate-200 dark:border-white/10 font-bold text-slate-900 dark:text-white focus:outline-none theme-focus-ring"
@@ -447,8 +447,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, gym, invoiceToE
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-bold text-slate-500 mb-1">Due Date <span className="text-rose-500">*</span></label>
-                                    <input
-                                        type="date"
+                                    <DateInput
                                         value={dueDate}
                                         onChange={(e) => setDueDate(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#121622] border border-slate-200 dark:border-white/10 font-bold text-slate-900 dark:text-white focus:outline-none theme-focus-ring"

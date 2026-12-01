@@ -7,6 +7,7 @@ import {
     Calendar, MapPin, DollarSign, Activity, HelpCircle, Percent, GitBranch
 } from 'lucide-react';
 import api from '@/common/utils/api';
+import { notifyCompanySettingsUpdated } from '@/common';
 import { useAlert } from '@/context/AlertContext';
 import { clientAuthService } from '../../services/auth.service';
 import branchService, {
@@ -637,6 +638,7 @@ export function useClientDashboardLogic() {
                         setCompanyData(profileRes.company);
                         localStorage.setItem('company', JSON.stringify(profileRes.company));
                         localStorage.setItem('client_company', JSON.stringify(profileRes.company));
+                        notifyCompanySettingsUpdated(profileRes.company);
                     }
                     if (profileRes.group) {
                         setGroupData(profileRes.group);

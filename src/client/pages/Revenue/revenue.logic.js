@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '@/common/utils/api';
 import { useAlert } from '@/context/AlertContext';
-import { usePagination, useSorting } from '@/common';
+import { usePagination, useSorting, formatDateDDMMYYYY } from '@/common';
 
 // Default / Demonstration data for luxury gym OS
 const DEFAULT_MONTHLY_TREND = [
@@ -391,8 +391,8 @@ export const useClientRevenueLogic = ({ gym } = {}) => {
                 `"${t.planName}"`,
                 t.amount,
                 `"${t.paymentMethod}"`,
-                `"${new Date(t.purchaseDate).toLocaleDateString()}"`,
-                `"${new Date(t.expiryDate).toLocaleDateString()}"`,
+                `"${formatDateDDMMYYYY(t.purchaseDate)}"`,
+                `"${formatDateDDMMYYYY(t.expiryDate)}"`,
                 `"${t.status}"`,
                 `"${t.referenceId || ''}"`
             ]);

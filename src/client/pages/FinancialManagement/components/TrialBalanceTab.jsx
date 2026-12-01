@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { DateInput, useCompanyPageSize } from '@/common';
 import {
     Scale, Calendar, Search, RefreshCw, Printer, Download,
     CheckCircle2, ChevronLeft, ChevronRight, Layers, ArrowRight
@@ -14,7 +15,7 @@ export const TrialBalanceTab = ({ gymId, onNavigateTab }) => {
     const [accountOptions, setAccountOptions] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize] = useState(50);
+    const [pageSize] = useCompanyPageSize(50);
 
     const [data, setData] = useState({
         topCards: {},
@@ -179,10 +180,8 @@ export const TrialBalanceTab = ({ gymId, onNavigateTab }) => {
                                     <p className="text-[11px] text-slate-400">A summary of all ledger balances to verify the arithmetic accuracy of accounts.</p>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-300">
-                                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                        <input
-                                            type="date"
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-300">
+                                        <DateInput
                                             value={asOfDate}
                                             onChange={(e) => {
                                                 setAsOfDate(e.target.value);
@@ -190,7 +189,7 @@ export const TrialBalanceTab = ({ gymId, onNavigateTab }) => {
                                             }}
                                             className="bg-transparent text-xs font-bold focus:outline-none"
                                         />
-                                    </label>
+                                    </div>
                                     <button
                                         onClick={fetchTrialBalance}
                                         className="btn-theme-primary px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 active:scale-95 cursor-pointer"

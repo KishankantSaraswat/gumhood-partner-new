@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDateDDMMYYYY } from '@/common';
 import api from '@/common/utils/api';
 
 const MemberDetailsModal = ({ planId, onClose }) => {
@@ -100,8 +101,8 @@ const MemberDetailsModal = ({ planId, onClose }) => {
                                     <div className="flex justify-between">
                                         <span className="text-sm text-slate-500">Dates</span>
                                         <div className="text-right">
-                                            <div className="text-sm font-bold text-slate-900">{new Date(member.purchaseDate).toLocaleDateString()}</div>
-                                            <div className="text-xs text-slate-400">to {new Date(member.expiryDate).toLocaleDateString()}</div>
+                                            <div className="text-sm font-bold text-slate-900">{formatDateDDMMYYYY(member.purchaseDate)}</div>
+                                            <div className="text-xs text-slate-400">to {formatDateDDMMYYYY(member.expiryDate)}</div>
                                         </div>
                                     </div>
                                 </div>
@@ -140,7 +141,7 @@ const MemberDetailsModal = ({ planId, onClose }) => {
                                                     <div className="text-xs text-slate-500">{refund.reason || 'No reason provided'}</div>
                                                 </div>
                                                 <div className="text-xs font-medium text-slate-400">
-                                                    {new Date(refund.date).toLocaleDateString()}
+                                                    {formatDateDDMMYYYY(refund.date)}
                                                 </div>
                                             </div>
                                         ))}
